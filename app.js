@@ -1,0 +1,627 @@
+{
+const W=[
+["hola","привет","¡Hola! ¿Qué tal?","Основы"],["gracias","спасибо","Muchas gracias.","Основы"],["por favor","пожалуйста","Agua, por favor.","Основы"],["sí","да","","Основы"],["no","нет","","Основы"],["buenos días","доброе утро","","Основы"],["buenas noches","спокойной ночи","","Основы"],["¿qué tal?","как дела?","","Основы"],["adiós","пока","","Основы"],["perdón","извини","","Основы"],["el amigo","друг","Mi amigo juega bien.","Основы"],["la casa","дом","Estoy en casa.","Основы"],["el agua","вода","","Основы"],["la comida","еда","","Основы"],["hoy","сегодня","Hoy juego al ajedrez.","Основы"],["mañana","завтра","","Основы"],["ayer","вчера","","Основы"],["el tiempo","время; погода","No tengo tiempo.","Основы"],["bien","хорошо","Estoy bien.","Основы"],["mal","плохо","Jugué mal.","Основы"],
+["ser","быть (постоянно)","Soy estudiante.","Глаголы"],["estar","быть (состояние, место)","Estoy cansado.","Глаголы"],["tener","иметь","Tengo dos hermanos.","Глаголы"],["hacer","делать","¿Qué haces?","Глаголы"],["ir","идти, ехать","Voy a casa.","Глаголы"],["querer","хотеть","Quiero ganar.","Глаголы"],["poder","мочь","¿Puedes ayudarme?","Глаголы"],["jugar","играть","Juego al Dota.","Глаголы"],["aprender","учить(ся)","Aprendo español.","Глаголы"],["hablar","говорить","Hablo un poco de español.","Глаголы"],["comer","есть","","Глаголы"],["vivir","жить","Vivo en Eslovaquia.","Глаголы"],["ganar","выигрывать","Hoy vamos a ganar.","Глаголы"],["perder","проигрывать","Perdimos la partida.","Глаголы"],["pensar","думать","Pienso que sí.","Глаголы"],["necesitar","нуждаться","Necesito un ward.","Глаголы"],
+["el ajedrez","шахматы","Me gusta el ajedrez.","Шахматы"],["el rey","король","","Шахматы"],["la dama","ферзь","","Шахматы"],["la torre","ладья","","Шахматы"],["el alfil","слон","","Шахматы"],["el caballo","конь","","Шахматы"],["el peón","пешка","","Шахматы"],["el tablero","доска","","Шахматы"],["jaque","шах","","Шахматы"],["jaque mate","мат","¡Jaque mate!","Шахматы"],["el enroque","рокировка","","Шахматы"],["la jugada","ход","Buena jugada.","Шахматы"],
+["el juego","игра","","Игры"],["el equipo","команда","Mi equipo es bueno.","Игры"],["el enemigo","враг","El enemigo viene.","Игры"],["la partida","партия, матч","","Игры"],["la victoria","победа","","Игры"],["la derrota","поражение","","Игры"],["ayudar","помогать","","Игры"],["atacar","атаковать","¡Vamos a atacar!","Игры"],["defender","защищать","","Игры"],["rápido","быстро","","Игры"],["despacio","медленно","","Игры"],["el mapa","карта","Mira el mapa.","Игры"],["¡cuidado!","осторожно!","","Игры"],
+["uno","один","","Числа"],["dos","два","","Числа"],["tres","три","","Числа"],["cuatro","четыре","","Числа"],["cinco","пять","","Числа"],["seis","шесть","","Числа"],["siete","семь","","Числа"],["ocho","восемь","","Числа"],["nueve","девять","","Числа"],["diez","десять","","Числа"]];
+
+const TAGS={all:["Умер без вижена","Плохая позиция в драке","Не смотрел на карту","Тильт / ругань в чате"],
+4:["Поздно ушёл ротировать","Ганк без плана и вардов","Не стакал и не пуллил","Не сейвил керри"],
+1:["Плохой фарм-паттерн","Поздний ключевой предмет","Не давил после драки","Фармил, пока команда дралась"]};
+const CHK={4:["Драфт: беру героя из своего пула (2–3 героя) с контролем или сейвом, которого не хватает команде","Лайн: помогаю оффлейнеру выиграть линию — харас, пуллы, стаки, но не забираю у него опыт","Каждые 5–10 секунд смотрю на миникарту: где мидер и саппорты врага","Перед ротацией пингую цель и проверяю, что лайн без меня выживет","Ставлю обсервер под следующую цель команды, а не просто «куда-нибудь»","Деварды: ношу сентри, чищу вражеские варды на подходах к нашим лесам","В драке захожу не первым, выбираю цель: их керри или ключевой саппорт","Держу сейв-спелл или предмет для своего керри до последнего","После смерти спрашиваю: что я не видел? Записываю ответ ниже"],
+1:["Перед сессией 5 минут ласт-хитов в демо, цель — 50+ крипов к 10-й минуте в игре","Фарм-паттерн: линия → лес → линия, никогда не стою без дела","Знаю свой ключевой предмет и минуту, к которой он должен быть","Не вижу 3+ врагов на карте — фармлю безопасную сторону","После выигранной драки сразу тавер или Рошан, а не лес","На лейте держу золото на байбек","Не иду фармить, когда команда начинает драку, к которой я успеваю","Смотрю свой реплей: где я терял время между лагерями"]};
+const ROLE={4:"Pos 4",1:"Pos 1"},TITAN=5620;
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dk=(d=new Date())=>{const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())};
+const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);return dk(new Date(y,m-1,d+n))};
+const TODAY=()=>dk();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ddmm=k=>k.slice(8)+"."+k.slice(5,7);
+const XTRA=typeof EXTRA!=="undefined"?EXTRA:[];
+
+/* ---------- состояние ---------- */
+const KEY="prokachka-v1";
+const blank=()=>({goals:{es:20,chess:5,dota:1},days:{},matches:[],startMmr:4300,cards:{},custom:[],solved:{},pz:0,chk:{},
+  todos:[],big:[],path:{chess:{lvl:1,last:""},es:{lvl:1,last:""},dota:{lvl:1,last:""}},pathSel:"chess",
+  xp:{chess:0,es:0,dota:0},skill:"chess",mode:{chess:"endless",es:"cards",dota:"lasthit"},diff:"mix",conjSet:"reg",chat:[],best:{lh:0},updated:0});
+const fix=o=>{const b=blank(),r=Object.assign(b,o);r.path=Object.assign(blank().path,o.path||{});r.xp=Object.assign(blank().xp,o.xp||{});r.mode=Object.assign(blank().mode,o.mode||{});r.best=Object.assign(blank().best,o.best||{});return r};
+let S=blank();
+try{const l=localStorage.getItem(KEY);if(l)S=fix(JSON.parse(l))}catch(e){}
+const tidy=()=>{if(!["chess","dota"].includes(S.pathSel))S.pathSel="chess";if(!["chess","dota"].includes(S.skill))S.skill="chess";if(!["lasthit","wards","read"].includes(S.mode.dota))S.mode.dota="lasthit";
+  if(!S.tasks){S.tasks=(S.todos||[]).map(t=>({id:String(t.id),t:t.t,start:t.day,end:t.day,prog:t.done?100:0,doneDay:t.done||"",notes:[]}));S.todos=[]}};tidy();
+const day=()=>{const k=TODAY();return S.days[k]||(S.days[k]={es:0,chess:0,dota:0,newEs:0})};
+let dbRef=null,saveT=null,writing=false,again=false;
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbRef){clearTimeout(saveT);saveT=setTimeout(push,1200)}if(window.TGS){clearTimeout(saveT);saveT=setTimeout(()=>TGS.push(),1500)}}
+async function push(){if(!dbRef)return;if(writing){again=true;return}writing=true;
+  try{await dbRef.set({state:JSON.stringify(S)});$("#sync").textContent="Сохранено в аккаунте"}catch(e){$("#sync").textContent="Сохраняю только в этом браузере"}
+  writing=false;if(again){again=false;push()}}
+
+/* ---------- опыт и уровни ---------- */
+const SK={chess:{n:"Шахматы",c:"--ch",hex:"#6cb8ff"},dota:{n:"Дота",c:"--do",hex:"#ff6457"}};
+const RANKS=["Новичок","Ученик","Любитель","Боец","Знаток","Эксперт","Мастер","Гроссмейстер","Легенда"];
+const lvlOf=xp=>Math.floor(Math.sqrt(xp/40))+1,xpAt=l=>40*(l-1)**2;
+const rank=l=>RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/2))];
+const prog=xp=>{const l=lvlOf(xp),a=xpAt(l),b=xpAt(l+1);return {l,cur:xp-a,need:b-a,p:(xp-a)/(b-a)}};
+const total=()=>Object.keys(SK).reduce((a,k)=>a+S.xp[k],0);
+const playerLvl=()=>Object.keys(SK).reduce((a,k)=>a+lvlOf(S.xp[k]),0)-1;
+let toastT;
+function toast(html){const t=$("#toast");t.innerHTML=html;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1800)}
+function gain(k,n){const before=lvlOf(S.xp[k]);S.xp[k]+=n;const after=lvlOf(S.xp[k]);save();
+  toast(after>before?`Новый уровень! <b>${SK[k].n}: ${after}</b>`:`<b>+${n} XP</b> ${SK[k].n}`);renderSide()}
+let RG=0;function ringSvg(size,stroke,p,color,track){const r=(size-stroke)/2,c=2*Math.PI*r,id="rg"+(RG++),grad=color==="grad";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${grad?`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc061"/><stop offset=".55" stop-color="#ff6f61"/><stop offset="1" stop-color="#e0457b"/></linearGradient></defs>`:""}<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${grad?`url(#${id})`:color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(.02,Math.min(1,p)))}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`}
+
+/* ---------- навигация ---------- */
+const IC={today:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',path:'<path d="M5 19c3-6 11-2 14-12M17 5h3v3"/><circle cx="5" cy="19" r="1.5"/>',skills:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',tasks:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3"/>',journal:'<path d="M6 3h11a1 1 0 0 1 1 1v17l-6-3-6 3V4a1 1 0 0 1 1-1z"/>'};
+const NAV=[["today","Сегодня"],["path","Путь"],["skills","Навыки"],["tasks","Календарь"],["journal","Дота"]];
+const icon=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+$("#snav").innerHTML=NAV.map(([k,n])=>`<a href="#${k}" data-v="${k}">${icon(k)}${n}</a>`).join("");
+$("#tabbar").innerHTML=NAV.map(([k,n])=>`<a href="#${k}" data-v="${k}">${icon(k)}${k==="journal"?"Дота":k==="tasks"?"Задачи":n}</a>`).join("");
+function renderSide(){const L=playerLvl(),pr=total();
+  $("#pmini").innerHTML=`<div class="ring">${ringSvg(48,5,(pr%200)/200,"grad","#3a1f25")}<div class="c"><b style="font-size:16px;color:#fff">${L}</b></div></div><div><b>Уровень ${L}</b><span>${pr} XP всего</span></div>`;
+  $("#mlvl").textContent="Ур. "+L}
+const VIEWS=NAV.map(n=>n[0]);
+function route(){let v=location.hash.slice(1);if(v==="dota")v="journal";if(!VIEWS.includes(v))v="today";
+  VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);
+  $$(".snav a,.tabbar a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  ({today:renderToday,tasks:renderTasks,path:renderPath,skills:renderSkills,journal:renderDota})[v]();window.scrollTo(0,0)}
+addEventListener("hashchange",route);
+
+/* ---------- сегодня ---------- */
+const CATS=[["chess","Шахматы","задач решено"],["dota","Дота","игр разобрано"]];
+function streak(c){let n=0,k=TODAY();const hit=k2=>(S.days[k2]?.[c]||0)>=S.goals[c];if(!hit(k))k=addDays(k,-1);while(hit(k)){n++;k=addDays(k,-1)}return n}
+function renderToday(){const d=day(),L=playerLvl(),h=new Date().getHours();
+  const hi=h<5?"Доброй ночи":h<12?"Доброе утро":h<18?"Добрый день":"Добрый вечер";
+  $("#hero").innerHTML=`<div class="ring big">${ringSvg(220,14,(total()%200)/200,"grad","#3a1f25")}<div class="c"><span>уровень</span><b>${L}</b><span>${rank(Math.max(1,Math.round(L/3)))} · ${total()} XP</span></div></div>
+  <div style="position:relative"><div class="greet">${hi}! ${new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",weekday:"long"})}</div>
+  <h1 style="color:#fff;margin:6px 0 18px">Твой персонаж</h1>
+  <div class="orbs">${Object.entries(SK).map(([k,s])=>{const p=prog(S.xp[k]);return `<a class="orb" href="#skills" data-k="${k}" style="--c:${s.hex}">
+   <div class="ring">${ringSvg(64,6,p.p,s.hex,"#3a1f25")}<div class="c"><b style="color:#fff">${p.l}</b></div></div>
+   <div class="info"><h3>${s.n}</h3><span class="rank">${rank(p.l)}</span><div class="bar" style="--c:${s.hex}"><b style="width:${p.p*100}%"></b></div><span class="greet">${p.cur} / ${p.need} XP до ${p.l+1}</span></div></a>`}).join("")}</div></div>`;
+  $("#goals").innerHTML=CATS.map(([c,n,u])=>{const v=d[c]||0,g=S.goals[c],st=streak(c);
+    return `<div class="card goal" style="--c:var(${SK[c].c})"><div class="row between"><h3 class="row" style="gap:8px"><span class="dot"></span>${n}</h3><span class="pill">${st?"серия "+st+" дн.":"серия 0"}</span></div>
+    <div class="big">${v}<small> / ${g} ${u}</small></div><div class="bar"><b style="width:${Math.min(100,v/g*100)}%"></b></div></div>`}).join("");
+  $("#todayPath").innerHTML=Object.entries(TR).map(([k,t])=>`<a href="#path" data-t="${k}" class="pathrow" style="--c:var(${t.c})"><span class="row" style="gap:12px"><span class="dot"></span><span><b>${t.n}</b><br><span class="note">${lvlLabel(k)}</span></span></span>${doneToday(k)?'<span class="status done">Пройдено ✓</span>':'<span class="btn go sm">Пройти</span>'}</a>`).join("");
+  let hm="";CATS.forEach(([c,n])=>{hm+=`<span>${n}</span>`;for(let i=13;i>=0;i--){const k=addDays(TODAY(),-i),v=S.days[k]?.[c]||0;
+    hm+=`<span class="c ${v>=S.goals[c]?"on":v>0?"half":""}" style="--c:var(${SK[c].c})" title="${k}: ${v}"></span>`}});$("#heat").innerHTML=hm;
+  const top=topMistakes(10)[0];
+  $("#focus").innerHTML=`<h2>Фокус на игру</h2>`+(top?`<p style="margin:10px 0 0">Чаще всего в последних играх: <b>${esc(top[0])}</b> (отмечено ${top[1]} раз из последних 10 игр). Думай об этом с первой минуты.</p>`:`<p class="muted" style="margin:10px 0 0">Запиши пару игр в дневнике доты, и здесь появится твоя главная ошибка.</p>`)+
+   `<div class="row" style="margin-top:14px"><a class="btn ghost sm" href="#journal">Дневник</a><button class="btn ghost sm askC" data-q="Разбери мои ошибки в доте и дай план на следующую игру">Спросить Claude</button></div>`;
+  $("#gCh").value=S.goals.chess;$("#gDo").value=S.goals.dota}
+$("#hero").addEventListener("click",e=>{const a=e.target.closest(".orb");if(a){S.skill=a.dataset.k;save()}});
+$("#todayPath").addEventListener("click",e=>{const a=e.target.closest("a[data-t]");if(a){S.pathSel=a.dataset.t;save()}});
+[["#gCh","chess"],["#gDo","dota"]].forEach(([id,c])=>$(id).addEventListener("change",e=>{S.goals[c]=Math.max(1,parseInt(e.target.value)||1);save();renderToday()}));
+
+/* ---------- путь ---------- */
+const TR={chess:{n:"Шахматы",c:"--ch",max:LEVELS.length,goal:"40 уровней: от мата в 1 до мата в 3",unit:"Уровень"},
+ dota:{n:"Дота: макро pos 4",c:"--do",max:DOTA.length,goal:"30 уроков макро + цель: Титан",unit:"Урок"}};
+const doneToday=t=>S.path[t].last===TODAY();
+const curLvl=t=>doneToday(t)?S.path[t].lvl-1:S.path[t].lvl;
+function complete(t,xp){const p=S.path[t];if(p.last===TODAY())return;p.lvl++;p.last=TODAY();gain(t,xp||50)}
+function lvlLabel(t){const l=curLvl(t);return l>TR[t].max?"Повтор":(TR[t].unit+" "+l)}
+function renderPath(){renderTracks();renderLesson();renderBig()}
+function renderTracks(){$("#tracks").innerHTML=Object.entries(TR).map(([k,t])=>{const done=Math.min(t.max,S.path[k].lvl-1);
+  return `<button class="card track" style="--c:var(${t.c})" data-t="${k}" aria-pressed="${S.pathSel===k}"><h3>${t.n}</h3><span class="goaltxt">${t.goal}</span>
+  <span class="tlv">${done} <span class="muted" style="font-size:15px;font-family:Inter;font-weight:500">из ${t.max}</span></span><div class="bar"><b style="width:${done/t.max*100}%"></b></div>
+  ${doneToday(k)?'<span class="status done">Пройдено. Следующий завтра</span>':`<span class="status">Сегодня: ${lvlLabel(k).toLowerCase()}</span>`}</button>`}).join("")}
+$("#tracks").addEventListener("click",e=>{const b=e.target.closest(".track");if(!b)return;S.pathSel=b.dataset.t;save();renderPath()});
+function renderLesson(){const t=S.pathSel,el=$("#lesson");el.style.setProperty("--c",`var(${TR[t].c})`);
+  if(doneToday(t)&&!el.dataset.review){el.innerHTML=`<h2>${TR[t].n}: на сегодня всё</h2><p class="muted">${lvlLabel(t)} пройден. Завтра откроется следующий, чуть сложнее. А пока можно качаться во вкладке «Навыки».</p>
+    <div class="row"><button class="btn ghost" id="lReview">Повторить пройденный</button><button class="btn" id="lFast">Открыть следующий сейчас</button><a class="btn go" href="#skills">В навыки</a></div>`;
+    $("#lReview").onclick=()=>{el.dataset.review="1";renderLesson()};$("#lFast").onclick=()=>{S.path[t].last="";save();renderPath()};return}
+  el.dataset.review="";({chess:lessonChess,dota:lessonDota})[t](curLvl(t),el)}
+
+/* ---------- доска ---------- */
+const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const sqName=i=>"abcdefgh"[i%8]+(8-Math.floor(i/8)),sqIdx=s=>(8-+s[1])*8+"abcdefgh".indexOf(s[0]);
+function makeBoard(root,msgEl,onSolved,onWrong){let B=[],turn="w",sel=null,node={},last=[],locked=false,hinted=false,flip=false,pz=null;
+  const msg=(t,c)=>{msgEl.textContent=t;msgEl.className="msg "+(c||"")};
+  function load(p){pz=p;const [pl,t]=p.fen.split(" ");B=[];pl.split("/").forEach(r=>{for(const ch of r){if(/\d/.test(ch))for(let j=0;j<+ch;j++)B.push(null);else B.push(ch)}});
+    turn=t;flip=t==="b";sel=null;node=p.t;last=[];locked=false;hinted=false;msg("");draw()}
+  function draw(){if(!pz)return;let h="";
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const i=flip?(7-r)*8+(7-c):r*8+c,p=B[i],light=(Math.floor(i/8)+i%8)%2===0,nm=sqName(i);
+      const cls=["sq",light?"l":"d",sel===i?"sel":"",last.includes(i)?"last":"",hinted&&sel===null&&Object.keys(node).some(m=>sqIdx(m.slice(0,2))===i)?"hint":""].join(" ");
+      const lab=(c===0?`<span class="co" style="top:1px;bottom:auto">${nm[1]}</span>`:"")+(r===7?`<span class="co" style="left:auto;right:3px">${nm[0]}</span>`:"");
+      h+=`<button class="${cls}" data-i="${i}" aria-label="${nm}${p?" "+p:""}">${p?`<span class="${p===p.toUpperCase()?"pw":"pb"}">${GL[p.toLowerCase()]}</span>`:""}${lab}</button>`}
+    root.innerHTML=h}
+  const own=p=>p&&(turn==="w"?p===p.toUpperCase():p===p.toLowerCase());
+  function mv(u){const f=sqIdx(u.slice(0,2)),t=sqIdx(u.slice(2,4));B[t]=B[f];B[f]=null;last=[f,t];
+    if(u.length>4)B[t]=turn==="w"?u[4].toUpperCase():u[4];else if(B[t]&&B[t].toLowerCase()==="p"&&(t<8||t>55))B[t]=turn==="w"?"Q":"q";turn=turn==="w"?"b":"w"}
+  const depth=n=>{const v=Object.values(n)[0];return v===null?1:1+depth(v.n)};
+  root.addEventListener("click",e=>{const b=e.target.closest(".sq");if(!b||locked||!pz)return;const i=+b.dataset.i;
+    if(own(B[i])){sel=i;draw();return}if(sel===null)return;const u=sqName(sel)+sqName(i);sel=null;
+    const key=Object.keys(node).find(k=>k.slice(0,4)===u);
+    if(key!==undefined){mv(key);const sub=node[key];
+      if(sub===null){locked=true;draw();msg("Мат! Отлично.","good");onSolved&&onSolved(pz,hinted)}
+      else{locked=true;draw();msg("Сильно! Соперник отвечает…","good");
+        setTimeout(()=>{mv(sub.r);node=sub.n;locked=false;const left=depth(node);msg(`Соперник сыграл ${sub.r.slice(0,2)}–${sub.r.slice(2,4)}. Теперь мат в ${left} ${left===1?"ход":"хода"}.`,"good");draw()},700)}}
+    else{draw();msg("Не то. Проверь все шахи, взятия и куда может уйти король.","bad");onWrong&&onWrong();root.classList.remove("shake");void root.offsetWidth;root.classList.add("shake")}});
+  return{load,draw,hint(){hinted=true;sel=null;draw();msg("Подсвечена фигура, которой нужно ходить.")},reset(){pz&&load(pz)}}}
+const sideTxt=p=>p.fen.split(" ")[1]==="w"?"белых":"чёрных";
+const mateTxt=m=>m===1?"мат в 1 ход":m===2?"мат в 2 хода":"мат в 3 хода";
+const TIP={1:"Ищи шахи, которые закрывают королю все клетки. Часто королю мешают его же пешки.",2:"Мат в 2 часто начинается с жертвы или тихого хода, который отрезает короля. Сначала посмотри, какие клетки у короля свободны.",3:"Мат в 3: сначала найди, каким матом всё закончится, потом думай, как заставить короля туда пойти. Шахи и жертвы — первые кандидаты."};
+
+function lessonChess(lvl,el){const max=LEVELS.length,review=lvl>max,i=review?Math.floor(Math.random()*max):lvl-1,p=LEVELS[i];
+  el.innerHTML=`<div class="cols bcols"><div class="boardwrap"><div class="board" id="pBoard" aria-label="Доска задачи дня"></div></div>
+   <div><span class="pill">${review?"Повтор: уровень "+(i+1):"Уровень "+lvl+" из "+max}</span><h2 style="margin:12px 0 8px;font-size:24px">Задача дня: ${mateTxt(p.m)}</h2>
+   <p>Ход ${sideTxt(p)}. ${p.m===1?"Найди ход, который сразу ставит мат.":"Соперник будет защищаться лучшим способом."}</p><div class="theory small">${TIP[p.m]}</div>
+   <p class="msg" id="pMsg" aria-live="polite"></p><div class="row"><button class="btn ghost" id="pHint">Подсказка</button><button class="btn ghost" id="pReset">Заново</button><button class="btn ghost askC" data-q="Помоги мне с шахматной задачей дня (${mateTxt(p.m)}), позиция FEN: ${p.fen}. Не говори ответ сразу, дай наводящую подсказку.">Подсказка от Claude</button></div></div></div>`;
+  const bd=makeBoard($("#pBoard"),$("#pMsg"),()=>{if(!review&&!doneToday("chess")){day().chess++;complete("chess",30+p.m*10)}
+    setTimeout(()=>{$("#pMsg").textContent="Мат! Уровень пройден. Завтра — новый, сложнее.";renderTracks()},300)});
+  bd.load(p);$("#pHint").onclick=()=>bd.hint();$("#pReset").onclick=()=>bd.reset()}
+
+/* ---------- дота: уроки ---------- */
+let DQ=null;
+function lessonDota(lvl,el){const max=DOTA.length,review=lvl>max,i=review?Math.floor(Math.random()*max):lvl-1,d=DOTA[i];
+  if(!DQ||DQ.i!==i)DQ={i,opts:shuffle(d.q.slice(1,4)),pick:null};
+  const answered=DQ.pick!==null,right=d.q[1],ok=DQ.pick===right,used=d.map?[...new Set(d.map.map(m=>m[2]))]:[];
+  el.innerHTML=`<span class="pill">${review?"Повтор: урок "+(i+1):"Урок "+lvl+" из "+max}</span><h2 style="margin:12px 0 10px;font-size:24px">${esc(d.t)}</h2>
+  <div class="${d.map?"cols":""}"><div><ul style="padding-left:20px;margin:0 0 14px">${d.b.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join("")}</ul>
+   <div class="theory"><h3 style="margin-bottom:6px">Ситуация</h3><p style="margin:0">${esc(d.q[0])}</p>
+   <div class="opts">${DQ.opts.map((o,k)=>`<button class="opt ${answered?(o===right?"right":o===DQ.pick?"wrong":""):""}" data-k="${k}" ${answered?"disabled":""}>${esc(o)}</button>`).join("")}</div>
+   ${answered?`<div class="fb ${ok?"good":"bad"}">${ok?"Верно. ":"Не совсем. "}${esc(d.why)}</div>`:""}
+   ${answered&&!ok?`<button class="btn ghost" id="dRetry" style="margin-top:10px">Ответить ещё раз</button>`:""}
+   ${answered&&ok?`<div class="fb info"><b>Задание на игры сегодня:</b> ${esc(d.task)}</div><div class="row" style="margin-top:10px"><button class="btn" id="dTodo">Добавить в задачи</button><button class="btn ghost askC" data-q="Расскажи подробнее про тему «${esc(d.t)}» для 4-й позиции в Dota 2: конкретные примеры и ошибки.">Подробнее у Claude</button></div>`:""}</div></div>
+   ${d.map?`<div><div class="mapwrap">${lessonMap(d.map,d.a)}</div><ol class="small" style="padding-left:20px;margin:8px 0">${d.map.map(m=>`<li>${esc(m[3])}</li>`).join("")}</ol>
+   <div class="legend">${used.map(t=>`<span><i style="background:${LGD[t][0]}"></i>${LGD[t][1]}</span>`).join("")}</div><p class="note">Схема, не точная карта. Ты за Radiant (внизу слева), за Dire всё зеркально.</p></div>`:""}</div>`;
+  el.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{DQ.pick=DQ.opts[+b.dataset.k];if(DQ.pick===right&&!review&&!doneToday("dota"))complete("dota",50);save();lessonDota(lvl,el);renderTracks()});
+  const r=$("#dRetry");if(r)r.onclick=()=>{DQ={i,opts:shuffle(d.q.slice(1,4)),pick:null};lessonDota(lvl,el)};
+  const t=$("#dTodo");if(t)t.onclick=()=>{addTodo("Дота: "+d.task);t.textContent="Добавлено ✓";t.disabled=true}}
+
+/* ---------- свои цели ---------- */
+function renderBig(){$("#bigList").innerHTML=S.big.length?S.big.map(g=>{const n=g.steps.length,d=g.steps.filter(s=>s.done).length;
+  return `<div class="bgoal" data-g="${g.id}"><div class="row between"><b>${esc(g.title)}</b><span class="row"><span class="note">${d}/${n}</span><button class="x" data-act="del" aria-label="Удалить цель">✕</button></span></div>
+  <div class="bar" style="margin:8px 0"><b style="width:${n?d/n*100:0}%"></b></div>${g.steps.map((s,k)=>`<label class="step"><input type="checkbox" data-act="step" data-k="${k}" ${s.done?"checked":""}>${esc(s.t)}</label>`).join("")}
+  <form class="row" style="flex-wrap:nowrap;margin-top:6px"><input placeholder="Добавить шаг" maxlength="80" style="min-height:38px;padding:6px 10px" aria-label="Новый шаг"><button class="btn sm ghost">+</button></form></div>`}).join(""):`<p class="muted">Пока нет своих целей.</p>`}
+$("#bigForm").onsubmit=e=>{e.preventDefault();const v=$("#bigIn").value.trim();if(!v)return;S.big.push({id:Date.now(),title:v.slice(0,80),steps:[]});$("#bigIn").value="";save();renderBig()};
+$("#bigList").addEventListener("click",e=>{const b=e.target.closest("[data-act=del]");if(!b)return;const id=+b.closest(".bgoal").dataset.g;S.big=S.big.filter(g=>g.id!==id);save();renderBig()});
+$("#bigList").addEventListener("change",e=>{if(e.target.dataset.act!=="step")return;const g=S.big.find(x=>x.id===+e.target.closest(".bgoal").dataset.g);g.steps[+e.target.dataset.k].done=e.target.checked;save();renderBig()});
+$("#bigList").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(!v)return;const g=S.big.find(x=>x.id===+f.closest(".bgoal").dataset.g);g.steps.push({t:v.slice(0,80),done:false});save();renderBig()});
+
+/* ---------- календарь задач ---------- */
+const MON=["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const MONg=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const dlabel=k=>{const [y,m,d]=k.split("-").map(Number);return d+" "+MONg[m-1]};
+const range=t=>t.start===t.end?dlabel(t.start):dlabel(t.start)+" – "+dlabel(t.end);
+let calSel=TODAY(),calMon=TODAY().slice(0,7),openTask=null;
+function addTodo(text,start,end){const s=start||TODAY();S.tasks.push({id:Date.now()+""+Math.floor(Math.random()*1e4),t:String(text).slice(0,160),start:s,end:end&&end>=s?end:s,prog:0,doneDay:"",notes:[]});save()}
+const overdue=t=>t.prog<100&&t.end<TODAY();
+const inRange=(t,k)=>t.start<=k&&k<=t.end;
+const tasksOn=k=>S.tasks.filter(t=>inRange(t,k)||(k===TODAY()&&overdue(t)));
+const visibleTodos=()=>tasksOn(TODAY());
+function setProg(t,p){t.prog=p;t.doneDay=p>=100?TODAY():"";save()}
+function renderTasks(){const list=tasksOn(TODAY()),dn=list.filter(t=>t.prog>=100).length;
+  $("#tasksSub").textContent=list.length?`Сегодня готово ${dn} из ${list.length}.${list.some(overdue)?" Просроченные висят на сегодня, пока их не закроешь.":""}`:"Планируй на любой день: выбери дату в календаре и добавь задачу.";
+  renderCal();renderDay()}
+function renderCal(){const [y,m]=calMon.split("-").map(Number),first=new Date(y,m-1,1),start=(first.getDay()+6)%7;
+  $("#calTitle").textContent=MON[m-1][0].toUpperCase()+MON[m-1].slice(1)+" "+y;let h="";
+  for(let i=0;i<42;i++){const d=new Date(y,m-1,1-start+i),k=dk(d),inM=d.getMonth()===m-1;if(i===35&&!inM)break;
+    const ts=S.tasks.filter(t=>inRange(t,k));
+    const bars=ts.slice(0,3).map(t=>`<i class="${t.prog>=100?"done":t.prog>0?"part":k<TODAY()?"late":""}"></i>`).join("");
+    h+=`<button class="cday ${inM?"":"out"} ${k===TODAY()?"now":""} ${k===calSel?"sel":""}" data-k="${k}" aria-label="${dlabel(k)}: задач ${ts.length}"><span>${d.getDate()}</span><div class="cbars">${bars}${ts.length>3?`<em>+${ts.length-3}</em>`:""}</div></button>`}
+  $("#calGrid").innerHTML=h}
+$("#calGrid").addEventListener("click",e=>{const b=e.target.closest(".cday");if(!b)return;calSel=b.dataset.k;calMon=calSel.slice(0,7);openTask=null;renderCal();renderDay()});
+$("#calPrev").onclick=()=>{const [y,m]=calMon.split("-").map(Number);calMon=dk(new Date(y,m-2,1)).slice(0,7);renderCal()};
+$("#calNext").onclick=()=>{const [y,m]=calMon.split("-").map(Number);calMon=dk(new Date(y,m,1)).slice(0,7);renderCal()};
+$("#calToday").onclick=()=>{calSel=TODAY();calMon=calSel.slice(0,7);renderCal();renderDay()};
+function ring(p){const c=2*Math.PI*10;return `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="14" cy="14" r="10" fill="none" stroke="${p>=100?"var(--xp)":"var(--part)"}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p/100)}" transform="rotate(-90 14 14)"/>${p>=100?'<path d="M9 14.5l3.2 3.2L19 11" fill="none" stroke="var(--xp)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':""}</svg>`}
+const plural=n=>n===1?"комментарий":n>1&&n<5?"комментария":"комментариев";
+function renderDay(){const k=calSel,isToday=k===TODAY(),list=tasksOn(k);
+  $("#dayTitle").textContent=(isToday?"Сегодня, ":"")+dlabel(k);$("#tStart").value=k;$("#tEnd").value="";$("#tEnd").min=k;
+  $("#taskList").innerHTML=list.length?list.map(t=>{const o=openTask===t.id;return `<div class="task ${t.prog>=100?"done":""} ${o?"open":""}" data-id="${t.id}">
+   <button class="tck" data-a="toggle" aria-label="${t.prog>=100?"Снять отметку":"Отметить выполненной"}">${ring(t.prog)}</button>
+   <div class="tb"><button class="tt" data-a="open">${esc(t.t)}</button>
+    <div class="tm">${[overdue(t)?`<span class="late">просрочено с ${dlabel(t.end)}</span>`:"",t.start!==t.end?range(t):"",t.prog>0&&t.prog<100?`<span class="partc">${t.prog}%</span>`:"",t.notes.length?`${t.notes.length} ${plural(t.notes.length)}`:""].filter(Boolean).join(" · ")}</div>
+    ${o?`<div class="tdet"><div class="seg pseg">${[0,25,50,75,100].map(p=>`<button data-a="prog" data-p="${p}" aria-pressed="${t.prog===p}">${p===0?"Не начато":p===100?"Готово":p+"%"}</button>`).join("")}</div>
+     <div class="notes">${t.notes.map((n,i)=>`<div class="note1"><div><span class="nd">${esc(n.at)}</span><span class="nt">${esc(n.t)}</span></div><button class="x" data-a="delnote" data-i="${i}" aria-label="Удалить комментарий">✕</button></div>`).join("")}</div>
+     <form class="row nform" style="flex-wrap:nowrap"><input placeholder="Комментарий: что сделано, что осталось" maxlength="300" aria-label="Комментарий"><button class="btn sm">Добавить</button></form>
+     <div class="row" style="margin-top:10px"><label class="dl">с <input type="date" data-a="start" value="${t.start}"></label><label class="dl">по <input type="date" data-a="end" value="${t.end}" min="${t.start}"></label><button class="btn ghost sm" data-a="del" style="margin-left:auto">Удалить</button></div></div>`:""}
+   </div><button class="x" data-a="open" aria-label="Подробнее">${o?"▴":"▾"}</button></div>`}).join(""):`<div class="empty">На этот день задач нет.</div>`;
+  const auto=isToday?[...Object.entries(TR).map(([kk,t])=>[doneToday(kk),`<a href="#path" data-t="${kk}">${t.n}: ${lvlLabel(kk).toLowerCase()}</a>`]),
+    [(day().dota||0)>=S.goals.dota,`<a href="#journal">Разобрать игру в дневнике</a>`],[(day().chess||0)>=S.goals.chess,`<a href="#skills" data-s="chess">Шахматные задачи (${day().chess||0}/${S.goals.chess})</a>`]]:[];
+  $("#autoBox").innerHTML=auto.length?`<h3 style="margin:20px 0 6px">Из пути и целей</h3>`+auto.map(([d,h])=>`<div class="auto ${d?"done":""}">${ring(d?100:0)}<span>${h}</span></div>`).join(""):""}
+$("#taskForm").onsubmit=e=>{e.preventDefault();const v=$("#tIn").value.trim();if(!v)return;addTodo(v,$("#tStart").value||calSel,$("#tEnd").value);$("#tIn").value="";renderTasks()};
+$("#taskList").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;const r=b.closest(".task"),t=S.tasks.find(x=>x.id===r.dataset.id);if(!t)return;const a=b.dataset.a;
+  if(a==="toggle"){setProg(t,t.prog>=100?0:100);if(t.prog>=100)toast("<b>Готово</b> "+esc(t.t.slice(0,30)))}
+  else if(a==="open")openTask=openTask===t.id?null:t.id;
+  else if(a==="prog")setProg(t,+b.dataset.p);
+  else if(a==="delnote"){t.notes.splice(+b.dataset.i,1);save()}
+  else if(a==="del"){S.tasks=S.tasks.filter(x=>x!==t);save()}
+  else return;renderTasks()});
+$("#taskList").addEventListener("change",e=>{const a=e.target.dataset.a;if(a!=="start"&&a!=="end")return;const t=S.tasks.find(x=>x.id===e.target.closest(".task").dataset.id),v=e.target.value;if(!t||!v)return;
+  t[a]=v;if(t.end<t.start)t.end=t.start;save();renderTasks()});
+$("#taskList").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.querySelector("input").value.trim();if(!v)return;const t=S.tasks.find(x=>x.id===f.closest(".task").dataset.id);if(!t)return;
+  const n=new Date();t.notes.push({t:v.slice(0,300),at:ddmm(dk(n))+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});save();renderTasks();const inp=document.querySelector(`.task[data-id="${t.id}"] .nform input`);inp&&inp.focus()});
+$("#autoBox").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;if(a.dataset.t)S.pathSel=a.dataset.t;if(a.dataset.s)S.skill=a.dataset.s;save()});
+
+/* ---------- навыки ---------- */
+const MODES={chess:[["endless","Задачи по сложности"],["classic","Классика матов"]],dota:[["lasthit","Ласт-хит"],["wards","Варды"],["read","Чтение карты"]]};
+let run={streak:0};
+function renderSkills(){$("#skillpick").innerHTML=Object.entries(SK).map(([k,s])=>{const p=prog(S.xp[k]);return `<button class="sp" style="--c:var(${s.c})" data-k="${k}" aria-pressed="${S.skill===k}"><span class="lvbadge" style="background:${s.hex}">${p.l}</span><span style="flex:1"><b>${s.n}</b><span>${rank(p.l)} · ${p.cur}/${p.need} XP</span><span class="bar" style="display:block;margin-top:6px;height:6px"><b style="width:${p.p*100}%"></b></span></span></button>`}).join("");
+  const k=S.skill,box=$("#skillBox");box.style.setProperty("--c",`var(${SK[k].c})`);run={streak:0};
+  box.innerHTML=`<div class="trainhead"><div class="seg" id="modeSeg">${MODES[k].map(([m,n])=>`<button data-m="${m}" aria-pressed="${S.mode[k]===m}">${n}</button>`).join("")}</div><span class="streak" id="streak"></span></div><div id="trainer"></div>`;
+  $("#modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode[k]=b.dataset.m;save();renderSkills()};
+  stopLH();({endless:trChess,classic:trClassic,lasthit:trLastHit,wards:trWards,read:trRead})[S.mode[k]]($("#trainer"))}
+$("#skillpick").addEventListener("click",e=>{const b=e.target.closest(".sp");if(!b)return;S.skill=b.dataset.k;save();stopLH();renderSkills()});
+function setStreak(ok){run.streak=ok?run.streak+1:0;const s=$("#streak");if(s)s.textContent=run.streak>1?`серия ${run.streak}`:""}
+
+/* шахматы: бесконечно */
+const POOL=[...LEVELS,...XTRA,...PZ];
+function trChess(el){const d=S.diff,pool=POOL.filter(p=>d==="mix"||p.m===+d),p=pick(pool);
+  el.innerHTML=`<div class="cols bcols"><div class="boardwrap"><div class="board" id="tBoard" aria-label="Тренировочная доска"></div></div>
+  <div><div class="seg" id="diffSeg">${[["1","Мат в 1"],["2","Мат в 2"],["3","Мат в 3"],["mix","Микс"]].map(([v,n])=>`<button data-d="${v}" aria-pressed="${d===v}">${n}</button>`).join("")}</div>
+  <h2 style="margin:16px 0 6px;font-size:24px">${mateTxt(p.m)[0].toUpperCase()+mateTxt(p.m).slice(1)}</h2><p>Ход ${sideTxt(p)}. За решение без подсказки: +${p.m*10} XP.</p>
+  <p class="msg" id="tMsg" aria-live="polite"></p><div class="row"><button class="btn ghost" id="tHint">Подсказка</button><button class="btn go" id="tNext">Следующая</button></div>
+  <p class="note" style="margin-top:14px">В базе ${POOL.length} задач, все решения проверены движком.</p></div></div>`;
+  $("#diffSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.diff=b.dataset.d;save();trChess(el)};
+  let failed=false;const bd=makeBoard($("#tBoard"),$("#tMsg"),(pz,h)=>{day().chess++;if(!h&&!failed){gain("chess",pz.m*10);setStreak(true)}else{gain("chess",2)}},()=>{failed=true;setStreak(false)});
+  bd.load(p);$("#tHint").onclick=()=>bd.hint();$("#tNext").onclick=()=>trChess(el)}
+/* шахматы: классика */
+function trClassic(el){el.innerHTML=`<div class="cols bcols"><div class="boardwrap"><div class="board" id="cBoard"></div></div>
+  <div><span class="pill" id="pzType"></span><h2 id="pzName" style="margin:12px 0 6px;font-size:22px"></h2><p id="pzTask"></p><p class="msg" id="pzMsg" aria-live="polite"></p>
+  <div class="row"><button class="btn ghost" id="pzHint">Подсказка</button><button class="btn ghost" id="pzReset">Заново</button><button class="btn go" id="pzNext">Следующая</button></div>
+  <h3 style="margin:18px 0 10px">Все классические маты <span class="note" id="pzCount"></span></h3><div class="plist" id="plist"></div>
+  <p class="note" style="margin-top:14px">Дальше: бесплатные задачи на <a href="https://lichess.org/training">lichess.org/training</a>.</p></div></div>`;
+  const bd=makeBoard($("#cBoard"),$("#pzMsg"),p=>{const k=TODAY();if(S.solved[p.n]!==k){S.solved[p.n]=k;day().chess++;gain("chess",p.m*8)}plist()});
+  const load=i=>{S.pz=(i+PZ.length)%PZ.length;const p=PZ[S.pz];$("#pzType").textContent=mateTxt(p.m);$("#pzName").textContent=(S.pz+1)+". "+p.n;$("#pzTask").textContent=`Ход ${sideTxt(p)}.`;bd.load(p);plist();save()};
+  const plist=()=>{$("#pzCount").textContent=PZ.filter(p=>S.solved[p.n]).length+" из "+PZ.length;$("#plist").innerHTML=PZ.map((p,i)=>`<button class="${S.solved[p.n]?"done":""} ${i===S.pz?"cur":""}" data-p="${i}" aria-label="Задача ${i+1}">${i+1}</button>`).join("")};
+  $("#plist").onclick=e=>{const b=e.target.closest("button");if(b)load(+b.dataset.p)};$("#pzNext").onclick=()=>load(S.pz+1);$("#pzReset").onclick=()=>bd.reset();$("#pzHint").onclick=()=>bd.hint();load(S.pz||0)}
+
+/* Карта-иллюстрация (своя схема, не игровая карта) и режимы тренировки доты */
+const MAPG=(()=>{
+  const RIV=[[-2,2],[18,21],[36,39],[50,50],[64,61],[82,79],[102,98]];
+  const TOP=[[12,84],[10,40],[10,18],[13,12],[20,10],[60,10],[84,12]],BOT=[[16,88],[40,90],[80,90],[87,87],[90,80],[90,60],[88,16]],MID=[[16,84],[50,50],[84,16]];
+  const dseg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  const dpoly=(p,L)=>{let m=1e9;for(let i=1;i<L.length;i++)m=Math.min(m,dseg(p,L[i-1],L[i]));return m};
+  const smooth=L=>{let d=`M${L[0][0]} ${L[0][1]}`;for(let i=1;i<L.length-1;i++){const m=[(L[i][0]+L[i+1][0])/2,(L[i][1]+L[i+1][1])/2];d+=` Q${L[i][0]} ${L[i][1]} ${m[0]} ${m[1]}`}const e=L.at(-1);return d+` L${e[0]} ${e[1]}`};
+  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  let trees="";const RB=[10,90],DB=[90,10];
+  for(let i=0;i<1500;i++){const p=[3+rnd()*94,3+rnd()*94];
+    if(dpoly(p,RIV)<6.5||dpoly(p,TOP)<4.2||dpoly(p,BOT)<4.2||dpoly(p,MID)<4.2)continue;
+    if(Math.hypot(p[0]-RB[0],p[1]-RB[1])<17||Math.hypot(p[0]-DB[0],p[1]-DB[1])<17)continue;
+    if(rnd()<.35)continue;const rad=p[1]>p[0];const r=(1.1+rnd()*1.1).toFixed(2);
+    trees+=`<circle cx="${p[0].toFixed(1)}" cy="${(p[1]+.5).toFixed(1)}" r="${r}" fill="#000" opacity=".25"/><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${rad?(rnd()<.5?"#2b5d2f":"#35703a"):(rnd()<.5?"#3b3d26":"#4a4a2c")}"/>`}
+  const tw=(x,y,c)=>`<rect x="${x-1.3}" y="${y-1.3}" width="2.6" height="2.6" rx=".6" fill="${c}" stroke="#0b0f0c" stroke-width=".5"/>`;
+  const RT=[[10,30],[10,52],[11,72],[42,58],[33,67],[25,75],[70,90],[50,90],[29,89]];
+  const towers=RT.map(([x,y])=>tw(x,y,"#7ff0a8")).join("")+RT.map(([x,y])=>tw(100-x,100-y,"#ff7a63")).join("");
+  const radPoly=RIV.map(p=>p.join(" ")).join(" L")+" L102 102 L-2 102Z",direPoly=RIV.map(p=>p.join(" ")).join(" L")+" L102 -2 L-2 -2Z";
+  const lane=L=>`<path d="${smooth(L)}" stroke="#5e4a2e" stroke-width="4.6"/><path d="${smooth(L)}" stroke="#c7a46a" stroke-width="3.2"/>`;
+  const art=`<defs><linearGradient id="gR" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3f7a3f"/><stop offset="1" stop-color="#2d5a32"/></linearGradient>
+   <linearGradient id="gD" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55443a"/><stop offset="1" stop-color="#3b332b"/></linearGradient>
+   <radialGradient id="gV"><stop offset="0" stop-color="#ffe680" stop-opacity=".35"/><stop offset="1" stop-color="#ffe680" stop-opacity=".08"/></radialGradient></defs>
+   <path d="M${direPoly}" fill="url(#gD)"/><path d="M${radPoly}" fill="url(#gR)"/>
+   <path d="${smooth(RIV)}" stroke="#1f4f74" stroke-width="9.5" fill="none" stroke-linecap="round"/><path d="${smooth(RIV)}" stroke="#3d89bd" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${smooth(RIV)}" stroke="#7cc0e6" stroke-width="1.2" fill="none" opacity=".5" stroke-dasharray="3 4"/>
+   ${trees}<g fill="none" stroke-linecap="round" stroke-linejoin="round">${lane(TOP)}${lane(BOT)}${lane(MID)}</g>
+   <circle cx="10" cy="90" r="13" fill="#5d9a5a" stroke="#28452a" stroke-width="1"/><circle cx="10" cy="90" r="9" fill="#6fb069"/><path d="M10 84.5 L13.2 90 L10 95.5 L6.8 90Z" fill="#b9ffd0" stroke="#1d5a35" stroke-width=".6"/>
+   <circle cx="90" cy="10" r="13" fill="#6d4c3c" stroke="#2c1b14" stroke-width="1"/><circle cx="90" cy="10" r="9" fill="#7d5644"/><path d="M90 4.5 L93.2 10 L90 15.5 L86.8 10Z" fill="#ff8f70" stroke="#5a1d12" stroke-width=".6"/>
+   ${towers}`;
+  return {art,RIV}})();
+let MAPIMG=null;try{const m=JSON.parse(localStorage.getItem("apg-map")||"null");if(m&&String(m.src).startsWith("data:image/"))MAPIMG=m}catch(e){}
+function mapLayer(){if(!MAPIMG)return MAPG.art;const s=MAPIMG.s||1,w=100*s,x=50-w/2+(MAPIMG.dx||0),y=50-w/2+(MAPIMG.dy||0);return `<rect width="100" height="100" fill="#0d0a08"/><image href="${MAPIMG.src}" x="${x}" y="${y}" width="${w}" height="${w}" preserveAspectRatio="none"/>`}
+function mapBox(inner,cls,label){return `<svg class="map ${cls||""}" viewBox="0 0 100 100" role="img" aria-label="${label||"Карта"}">${mapLayer()}${inner||""}</svg>`}
+const wardIcon=(x,y,t,ring)=>`${ring?`<circle cx="${x}" cy="${y}" r="${t==="s"?7:10}" fill="${t==="s"?"#4aa3ff22":"url(#gV)"}" stroke="${t==="s"?"#7cc4ff":"#ffe680"}" stroke-width=".5"/>`:""}<g transform="translate(${x} ${y})"><path d="M0 -3.4 L2.6 0 L0 3.4 L-2.6 0Z" fill="${t==="s"?"#58aef5":"#ffd34d"}" stroke="#141414" stroke-width=".6"/><circle r=".9" fill="#141414"/></g>`;
+const LGD={o:["#ffd34d","обсервер"],s:["#58aef5","сентри"],x:["#ff5a4e","цель / враги"],p:["#ffffff","ты / союзники"]};
+function lessonMap(m,arrows){const ar=(arrows||[]).map(([a,b,c,d])=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-width=".9" stroke-dasharray="2 1.4" marker-end="url(#ah)"/>`).join("");
+  const mk=m.map(([x,y,t],k)=>t==="o"||t==="s"?wardIcon(x,y,t,true)+`<text x="${x+3.6}" y="${y-2.6}" font-size="3.4" font-weight="800" fill="#fff" stroke="#000" stroke-width=".6" paint-order="stroke">${k+1}</text>`
+    :`<circle cx="${x}" cy="${y}" r="3" fill="${LGD[t][0]}" stroke="#111" stroke-width=".7"/><text x="${x}" y="${y+1.2}" font-size="3.2" text-anchor="middle" font-weight="800" fill="#111">${k+1}</text>`).join("");
+  return mapBox(`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff"/></marker></defs>${ar}${mk}`)}
+
+/* ===== Режим 1: ласт-хит на линии ===== */
+const CREEP={
+ rm:`<svg viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="12" ry="3" fill="#000" opacity=".35"/><path d="M9 38 L11 20 Q20 8 29 20 L31 38Z" fill="#3e8a4c"/><path d="M11 20 Q20 8 29 20 L27 25 Q20 17 13 25Z" fill="#d9c36a"/><rect x="14" y="24" width="12" height="4" rx="2" fill="#16301c"/><circle cx="17" cy="26" r="1.2" fill="#b9ffd0"/><circle cx="23" cy="26" r="1.2" fill="#b9ffd0"/><path d="M30 22 L37 14" stroke="#cfd6d0" stroke-width="2.6" stroke-linecap="round"/><path d="M8 26 l-4 8" stroke="#2a6036" stroke-width="5" stroke-linecap="round"/></svg>`,
+ rr:`<svg viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="11" ry="3" fill="#000" opacity=".35"/><path d="M10 38 Q12 18 20 12 Q28 18 30 38Z" fill="#2f6d8a"/><circle cx="20" cy="16" r="6" fill="#e6d7b0"/><path d="M14 14 Q20 4 26 14Z" fill="#2f6d8a"/><circle cx="31" cy="20" r="3.4" fill="#8ff0ff"/><circle cx="31" cy="20" r="5.6" fill="#8ff0ff" opacity=".25"/></svg>`,
+ dm:`<svg viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="12" ry="3" fill="#000" opacity=".35"/><path d="M9 38 L11 21 Q20 10 29 21 L31 38Z" fill="#6b2a24"/><path d="M12 18 L8 8 L16 15Z M28 18 L32 8 L24 15Z" fill="#2a1512"/><path d="M11 21 Q20 10 29 21 L27 26 Q20 18 13 26Z" fill="#9c3b2e"/><circle cx="17" cy="26" r="1.4" fill="#ffb15c"/><circle cx="23" cy="26" r="1.4" fill="#ffb15c"/><path d="M10 22 L3 14" stroke="#8d8d86" stroke-width="2.6" stroke-linecap="round"/><path d="M32 26 l4 8" stroke="#55211c" stroke-width="5" stroke-linecap="round"/></svg>`,
+ dr:`<svg viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="11" ry="3" fill="#000" opacity=".35"/><path d="M10 38 Q12 18 20 12 Q28 18 30 38Z" fill="#4a2340"/><circle cx="20" cy="16" r="6" fill="#3b2a26"/><circle cx="18" cy="16" r="1.1" fill="#ff6a4a"/><circle cx="22" cy="16" r="1.1" fill="#ff6a4a"/><path d="M14 14 Q20 3 26 14Z" fill="#4a2340"/><circle cx="9" cy="20" r="3.4" fill="#ff7a3d"/><circle cx="9" cy="20" r="5.6" fill="#ff7a3d" opacity=".25"/></svg>`};
+let LH=null;
+function stopLH(){if(LH){clearInterval(LH.t);LH.timers.forEach(clearTimeout);LH=null}}
+function trLastHit(el){stopLH();
+  el.innerHTML=`<div class="lhwrap"><div class="hud"><div class="hstat"><span>Ласт-хиты</span><b id="hLH">0</b></div><div class="hstat"><span>Денаи</span><b id="hDN">0</b></div><div class="hstat"><span>Золото</span><b id="hG" class="gold">0</b></div><div class="hstat"><span>Волна</span><b id="hW">—</b></div><div class="hstat"><span>Рекорд</span><b>${S.best.lh||0}</b></div></div>
+  <div class="lane" id="lane"><svg class="lanebg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5a2f"/><stop offset="1" stop-color="#22442a"/></linearGradient><linearGradient id="dirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8925a"/><stop offset="1" stop-color="#9a7748"/></linearGradient></defs>
+   <rect width="160" height="90" fill="url(#lg)"/><path d="M0 30 Q40 24 80 30 T160 28 L160 66 Q120 72 80 64 T0 66Z" fill="url(#dirt)"/><path d="M0 30 Q40 24 80 30 T160 28" stroke="#6e5434" stroke-width="1" fill="none"/><path d="M0 66 Q40 72 80 64 T160 66" stroke="#6e5434" stroke-width="1" fill="none"/>
+   ${Array.from({length:26},(_,i)=>{const x=i*6.4+((i*37)%5),y=i%2?8+(i*13)%10:80+(i*7)%8;return `<circle cx="${x}" cy="${y+1}" r="5" fill="#000" opacity=".2"/><circle cx="${x}" cy="${y}" r="5" fill="${i%3?"#24502a":"#2f6234"}"/>`}).join("")}
+   <g transform="translate(8 40)"><rect x="-5" y="-12" width="10" height="20" rx="2" fill="#3c6e46"/><path d="M-6 -12 L0 -20 L6 -12Z" fill="#7ff0a8"/></g><g transform="translate(152 40)"><rect x="-5" y="-12" width="10" height="20" rx="2" fill="#6d3a30"/><path d="M-6 -12 L0 -20 L6 -12Z" fill="#ff7a63"/></g></svg>
+   <div id="creeps"></div><div class="me" id="me"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#14241b" stroke="#ff7a5c" stroke-width="3"/><path d="M18 40 L30 14 L42 40 L30 34Z" fill="#ff7a5c"/></svg><svg class="cdring" viewBox="0 0 60 60"><circle id="cdc" cx="30" cy="30" r="27" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="170" stroke-dashoffset="170" transform="rotate(-90 30 30)"/></svg></div>
+   <div class="lhstart" id="lhStartBox"><h2>Ласт-хит на линии</h2><p>Добивай вражеских крипов последним ударом. Своих можно денаить, когда у них меньше 50% HP. У твоей атаки есть замах 0,35 с: жми чуть раньше, чем HP упадёт ниже урона. Вражеский герой тоже добивает.</p>
+   <label class="step"><input type="checkbox" id="lhAssist" checked> Показывать мой урон на полосках HP</label><button class="btn go" id="lhGo">Начать: 3 волны</button></div></div>
+  <p class="note" id="lhMsg">Клик по крипу — атака.</p></div>`;
+  $("#lhGo").onclick=startLH}
+function startLH(){stopLH();LH={wave:0,lh:0,dn:0,miss:0,gold:0,cd:0,creeps:[],timers:[],assist:$("#lhAssist").checked,dmg:[50,58],total:0};$("#lhStartBox").hidden=true;nextWave();
+  LH.t=setInterval(tickLH,100)}
+function nextWave(){if(!LH)return;LH.wave++;if(LH.wave>3)return endLH();$("#hW").textContent=LH.wave+"/3";
+  const mk=(side,type,i)=>({id:side+type+i+LH.wave,side,type,max:type==="m"?550:300,hp:type==="m"?550:300,cd:400+Math.random()*700,x:side==="r"?(type==="m"?42-(i%2)*2:29):(type==="m"?58+(i%2)*2:71),y:type==="m"?[30,50,70][i]:50});
+  LH.creeps=[...[0,1,2].map(i=>mk("r","m",i)),mk("r","r",0),...[0,1,2].map(i=>mk("d","m",i)),mk("d","r",0)];LH.total+=4;
+  $("#creeps").innerHTML=LH.creeps.map(c=>`<button class="creep ${c.side}" id="c_${c.id}" style="left:${c.x}%;top:${c.y}%" aria-label="${c.side==="d"?"Вражеский":"Свой"} крип"><div class="hpb"><b></b>${LH.assist?"<i></i>":""}</div>${CREEP[c.side+(c.type==="m"?"m":"r")]}</button>`).join("");
+  LH.creeps.forEach(c=>{const e=$("#c_"+c.id);e.onclick=()=>attack(c)});drawLHc()}
+function tickLH(){if(!LH)return;LH.cd=Math.max(0,LH.cd-100);const alive=LH.creeps.filter(c=>c.hp>0);
+  alive.forEach(c=>{c.cd-=100;if(c.cd>0)return;const foes=alive.filter(o=>o.side!==c.side&&o.hp>0);if(!foes.length)return;const t=foes.sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x))[Math.random()<.7?0:Math.floor(Math.random()*foes.length)];
+    t.hp-=c.type==="m"?20+Math.random()*10:24+Math.random()*8;c.cd=900+Math.random()*300;if(t.hp<=0)die(t,"creep")});
+  /* вражеский герой */
+  if(!LH.ecd||LH.ecd<=0){const cand=alive.filter(c=>c.hp>0&&c.hp<=54&&(c.side==="r"||c.hp<c.max/2));if(cand.length&&Math.random()<.35){const c=cand[0];LH.ecd=1300;LH.timers.push(setTimeout(()=>{if(LH&&c.hp>0&&c.hp<=54)die(c,"enemy")},350))}}else LH.ecd-=100;
+  drawLHc();if(LH.creeps.every(c=>c.hp<=0)&&!LH.waiting){LH.waiting=true;LH.timers.push(setTimeout(()=>{if(LH){LH.waiting=false;nextWave()}},1200))}}
+function attack(c){if(!LH||c.hp<=0)return;if(LH.cd>0){lhSay("Атака перезаряжается");return}
+  if(c.side==="r"&&c.hp>=c.max/2){lhSay("Своего крипа можно добить только ниже 50% HP");return}
+  LH.cd=1300;const dmg=LH.dmg[0]+Math.floor(Math.random()*(LH.dmg[1]-LH.dmg[0]+1));const me=$("#me");me.classList.remove("swing");void me.offsetWidth;me.classList.add("swing");
+  const lane=$("#lane"),pr=document.createElement("i");pr.className="proj";lane.appendChild(pr);requestAnimationFrame(()=>{pr.style.left=c.x+2.5+"%";pr.style.top=c.y+"%"});
+  LH.timers.push(setTimeout(()=>{pr.remove();if(!LH)return;if(c.hp<=0){lhSay("Поздно: крипа уже добили");return}
+    if(c.hp<=dmg)die(c,"me");else{c.hp-=dmg;lhSay(c.side==="d"?"Рано: просто снял HP":"Рано для деная");drawLHc()}},350))}
+function die(c,by){if(c.hp<=-999)return;c.hp=-1000;const e=$("#c_"+c.id);if(e){e.classList.add("dead");e.disabled=true}
+  if(by==="me"){if(c.side==="d"){LH.lh++;const g=36+Math.floor(Math.random()*8);LH.gold+=g;pop(c,"+"+g,"gold")}else{LH.dn++;pop(c,"!","deny")}}
+  else if(c.side==="d"&&by==="enemy")pop(c,"забрал","miss");drawLHc()}
+function pop(c,t,cls){const p=document.createElement("span");p.className="popup "+cls;p.textContent=t;p.style.left=c.x+"%";p.style.top=c.y-6+"%";$("#lane").appendChild(p);setTimeout(()=>p.remove(),900)}
+function lhSay(t){const m=$("#lhMsg");if(m)m.textContent=t}
+function drawLHc(){if(!LH)return;LH.creeps.forEach(c=>{const e=$("#c_"+c.id);if(!e)return;const b=e.querySelector(".hpb b");b.style.width=Math.max(0,c.hp/c.max*100)+"%";const i=e.querySelector(".hpb i");if(i)i.style.left=(LH.dmg[0]/c.max*100)+"%";
+  e.classList.toggle("low",c.hp>0&&c.hp<=LH.dmg[0])});$("#hLH").textContent=LH.lh;$("#hDN").textContent=LH.dn;$("#hG").textContent=LH.gold;$("#cdc").style.strokeDashoffset=170*(1-LH.cd/1300)}
+function endLH(){const r=LH,score=r.lh+r.dn;stopLH();if(score>(S.best.lh||0))S.best.lh=score;
+  const x=r.lh*3+r.dn*2;if(x)gain("dota",x);save();
+  const b=$("#lhStartBox");b.hidden=false;b.innerHTML=`<h2>${r.lh} из 12 ласт-хитов, ${r.dn} денаев</h2><p>${r.lh>=10?"Сильные руки. Попробуй без подсказки урона.":r.lh>=6?"Хорошо. Следи за замахом: жми, когда HP почти на черте.":"Бей чуть раньше: атака долетает через 0,35 с, а крипов в это время бьют другие."}</p><label class="step"><input type="checkbox" id="lhAssist" ${r.assist?"checked":""}> Показывать мой урон на полосках HP</label><button class="btn go" id="lhGo">Ещё раз</button>`;
+  $("#lhGo").onclick=startLH}
+
+/* ===== Режим 2: варды кликом по карте ===== */
+const WARDS=[
+ {t:"Вы проигрываете. Ваш керри фармит лес Radiant у сейф-линии.",w:"o",z:[[57,64,8],[73,80,7]],why:"Нужен вижн на входах в свой лес со стороны реки: враг идёт ловить керри именно оттуда."},
+ {t:"Вы ведёте. Хотите ловить их керри, который фармит у их сейф-линии (верх).",w:"o",z:[[30,20,8],[40,28,7]],why:"Их керри фармит в лесу у своей верхней линии. Вард у входа в этот лес даёт смоук-ганк."},
+ {t:"Мидер жалуется на ганки из реки. Поставь вард, чтобы видеть подход.",w:"o",z:[[43,47,6],[57,53,6]],why:"Ганкают через реку рядом с мидом: вард у реки сбоку от мида виден заранее."},
+ {t:"Твоего мидера постоянно видят. Где скорее всего стоит вражеский вард?",w:"s",z:[[43,47,6],[57,53,6],[36,39,6]],why:"Вражеские варды против мида обычно у реки рядом с линией. Туда и сентри."},
+ {t:"Ты на оффлейне (верх). Хочешь видеть ротации вражеского мидера на вашу линию.",w:"o",z:[[22,24,7]],why:"Мидер идёт на верхнюю линию по реке. Вард на верхнем участке реки покажет это."},
+ {t:"Вражеский мидер пропал, ваш керри один на нижней линии.",w:"o",z:[[70,73,7],[78,81,6]],why:"Ротация на сейф-линию идёт через нижний участок реки. Вижн там даёт керри время уйти."},
+ {t:"Враг давит вашу базу. Нужно видеть, откуда они заходят на высоту.",w:"o",z:[[22,76,7],[25,86,6],[14,78,6]],why:"При обороне ставь вижн у подходов к своей базе: так вы встретите заход на своих условиях."},
+ {t:"Вы пушите нижнюю вышку врага. Откуда к вам может прийти враг?",w:"o",z:[[74,56,8],[80,66,6]],why:"К нижней вышке Dire подходят через их нижний лес и реку. Вард там страхует пуш."},
+ {t:"Вы контролируете карту и хотите задушить основной лес Dire.",w:"o",z:[[38,28,8],[46,36,6]],why:"Основной лес Dire между верхней и центральной линией. Вард у его входа — и фарм врага под твоим контролем."},
+ {t:"Вашего керри ловят в собственном лесу третий раз подряд.",w:"s",z:[[57,64,7],[64,72,7],[73,80,7]],why:"Враг видит ваш лес: ищи его варды на входах и высоких точках своего леса."}];
+function trWards(el){const q=pick(WARDS);let placed=null;
+  const verdict=()=>{if(!placed)return null;const d=Math.min(...q.z.map(([x,y,r])=>Math.hypot(placed[0]-x,placed[1]-y)/r));return d<=1?"good":d<=2?"close":"bad"};
+  const draw=()=>{const v=verdict(),inner=(placed?wardIcon(placed[0].toFixed(1),placed[1].toFixed(1),q.w,true):"")+(v?q.z.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ff7a5c22" stroke="#ff7a5c" stroke-width=".7" stroke-dasharray="2 1.2"/>`).join(""):"");
+    el.innerHTML=`<div class="mapmode"><div class="mapstage ${placed?"":"aim"}" id="wStage">${mapBox(inner,"","Карта: нажми, куда поставить вард")}</div>
+    <div class="mside"><div class="row" style="gap:8px"><span class="chip ${q.w}">${q.w==="o"?"Обсервер":"Сентри"}</span><span class="note">Ты за Radiant (низ слева)</span></div><h2 style="margin:12px 0 10px;font-size:22px;line-height:1.25">${esc(q.t)}</h2>
+    ${v?`<div class="fb ${v==="good"?"good":v==="close"?"info":"bad"}"><b>${v==="good"?"Точно в цель.":v==="close"?"Рядом, но не идеально.":"Мимо."}</b> ${esc(q.why)}</div><p class="note">Зелёные круги — хорошие места.</p><button class="btn go" id="wNext">Следующая ситуация</button>`
+      :`<p class="muted">Нажми на карту, куда поставишь ${q.w==="o"?"обсервер":"сентри"}.</p>`}</div></div>`;
+    if(!placed)$("#wStage svg").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();placed=[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];const vv=verdict();setStreak(vv==="good");if(vv==="good")gain("dota",8);else if(vv==="close")gain("dota",3);draw()};
+    const n=$("#wNext");if(n)n.onclick=()=>trWards(el)};draw()}
+
+/* ===== Режим 3: чтение миникарты ===== */
+/* герои: [x,y,'a'|'e'|'me'|'q', подпись] */
+const READ=[
+ {clock:"12:30",h:[[16,22,"me","Ты"],[48,52,"a","Мид"],[84,88,"a","Керри"],[18,12,"a","Офф"],[70,86,"a","5"],[50,46,"q","?"],[40,40,"q","?"],[58,48,"q","?"],[30,12,"e",""],[84,40,"e",""]],q:"Три врага пропали из мида. Твой керри фармит один внизу. Что делаешь?",o:["Пингую опасность и иду к керри, чтобы он отошёл под вышку","Ухожу фармить лес на верх","Иду ставить вард в их лес"],why:"Три пропавших героя у реки почти всегда идут на ближайшую одинокую цель. Керри внизу один — предупреди и помоги ему.",arrow:[[22,30,70,80]]},
+ {clock:"07:50",h:[[14,40,"me","Ты"],[49,51,"a","Мид"],[56,46,"e","Мид"],[12,14,"a","Офф"],[22,12,"e",""],[26,11,"e",""],[80,90,"a","Керри"],[74,88,"a","5"],[86,82,"e",""],[88,76,"e",""]],q:"Вражеский мидер без маны, руна в реке появится через 10 секунд. Твой оффлейнер в порядке.",o:["Иду к руне у реки и ганкаю мид вместе с мидером","Остаюсь на линии добивать крипов","Ухожу стакать лагерь"],why:"Руна + мидер без маны = почти гарантированный ганк. Это лучшая ротация 4-ки в начале игры.",arrow:[[16,38,30,30],[30,30,52,48]]},
+ {clock:"16:10",h:[[70,88,"me","Ты"],[76,90,"a",""],[82,86,"a",""],[88,70,"a",""],[12,40,"e",""],[10,46,"e",""],[14,52,"e",""],[16,36,"e",""],[10,58,"e",""],[12,26,"a","Офф"]],q:"Вся пятёрка врага давит вашу верхнюю вышку. Вы вчетвером внизу, рядом их нижняя вышка.",o:["Давим их нижнюю вышку, оффлейнер отходит","Все бежим на верх через всю карту","Расходимся фармить"],why:"Пока враг на другой стороне карты, честный размен — взять их вышку. Бежать через всю карту — опоздать и умереть по одному.",arrow:[[78,86,88,68]]},
+ {clock:"21:40",h:[[34,22,"me","Ты"],[30,18,"a",""],[38,26,"a",""],[28,24,"a",""],[42,20,"a",""],[60,14,"e",""],[70,10,"e",""]],q:"Вы только что выиграли драку 3 на 0 в их лесу. Двое врагов живы у базы.",o:["Сразу идём на вышку или Рошана","Расходимся фармить лес","Идём на базу лечиться"],why:"Преимущество после драки живёт секунды. Превращай его в вышку или Рошана, пока враги мертвы.",arrow:[[36,22,58,12]]},
+ {clock:"27:05",h:[[30,60,"me","Ты"],[34,64,"a",""],[26,66,"a",""],[38,58,"a",""],[40,70,"a",""],[88,58,"e","Керри"],[50,30,"q","?"],[60,26,"q","?"],[70,20,"q","?"],[64,36,"q","?"]],q:"Их керри пушит нижнюю линию один. Остальные четверо пропали. Вижна вокруг нижней линии нет.",o:["Не идём толпой вслепую: ставим вижн и ловушку или давим другую линию","Бежим впятером убить керри","Отправляем туда одного саппорта"],why:"Пропавшие четверо скорее всего ждут рядом. Без вижна поход на сплит-пушера — засада. Сначала вижн, или дави там, где их нет.",arrow:[[32,60,50,82]]},
+ {clock:"05:20",h:[[64,82,"me","Ты"],[80,90,"a","Керри"],[12,30,"a","Офф"],[14,22,"e",""],[18,20,"e",""],[50,50,"a","Мид"],[52,48,"e","Мид"],[86,80,"e",""],[88,72,"e",""]],q:"Ваш оффлейнер сверху один против двух и уже на половине HP. У тебя есть TP.",o:["Говорю офу отойти и прихожу на TP к вышке, если враг полезет под неё","Игнорирую и стакаю лагерь","Иду пешком через всю карту"],why:"TP — главный инструмент 4-ки на ранней стадии: спасаешь союзника и часто забираешь убийство под вышкой.",arrow:[[62,80,12,40]]}];
+function trRead(el){const q=pick(READ),opts=shuffle(q.o.map((t,i)=>({t,ok:i===0})));let pk=null;
+  const dot=([x,y,t,l])=>t==="q"?`<g opacity=".7"><circle cx="${x}" cy="${y}" r="2.6" fill="#ff5a4e33" stroke="#ff5a4e" stroke-width=".6" stroke-dasharray="1 .8"/><text x="${x}" y="${y+1.1}" font-size="3" text-anchor="middle" fill="#fff" font-weight="800">?</text></g>`
+    :`<g><circle cx="${x}" cy="${y}" r="${t==="me"?3.1:2.5}" fill="${t==="e"?"#ff5a4e":"#4fe08a"}" stroke="${t==="me"?"#fff":"#0b0f0c"}" stroke-width="${t==="me"?1:.6}"/>${t==="me"?`<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#fff" stroke-width=".5" class="pulse"/>`:""}${l?`<text x="${x}" y="${y-3.8}" font-size="2.8" text-anchor="middle" fill="#fff" font-weight="700" stroke="#000" stroke-width=".5" paint-order="stroke">${l}</text>`:""}</g>`;
+  const draw=()=>{const ar=pk?q.arrow.map(([a,b,c,d])=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#ffe680" stroke-width="1.1" stroke-dasharray="2.2 1.4" marker-end="url(#ah2)"/>`).join(""):"";
+    el.innerHTML=`<div class="mapmode"><div class="mapstage"><div class="clock">${q.clock}</div>${mapBox(`<defs><marker id="ah2" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#ffe680"/></marker></defs>${q.h.map(dot).join("")}${ar}`,"","Миникарта ситуации")}</div>
+    <div class="mside"><div class="legend"><span><i style="background:#4fe08a"></i>союзники</span><span><i style="background:#ff5a4e"></i>враги</span><span><i style="background:#ff5a4e55;border-style:dashed"></i>пропали</span></div>
+    <h2 style="margin:12px 0 12px;font-size:21px;line-height:1.3">${esc(q.q)}</h2><div class="answers">${opts.map((o,k)=>`<button class="ans ${pk!==null?(o.ok?"right":k===pk?"wrong":""):""}" data-k="${k}" ${pk!==null?"disabled":""}><span>${"ABC"[k]}</span>${esc(o.t)}</button>`).join("")}</div>
+    ${pk!==null?`<div class="fb ${opts[pk].ok?"good":"bad"}">${esc(q.why)}</div><button class="btn go" id="rNext" style="margin-top:12px">Следующая ситуация</button>`:""}</div></div>`;
+    el.querySelectorAll(".ans").forEach(b=>b.onclick=()=>{pk=+b.dataset.k;const ok=opts[pk].ok;setStreak(ok);if(ok)gain("dota",8);draw()});const n=$("#rNext");if(n)n.onclick=()=>trRead(el)};draw()}
+
+/* ---------- Дота-хаб: мета, разборы про-матчей, метовые варды ---------- */
+let DD=JSON.parse(JSON.stringify(DSEED));
+const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const itemName=k=>String(k).split("_").map(w=>w==="of"?w:w[0].toUpperCase()+w.slice(1)).join(" ").replace("Aghanims","Aghanim's").replace("Pers","Perseverance");
+const DSUB=[["meta","Мета pos 4"],["pro","Разборы матчей"],["wards","Варды pos 4"],["diary","Мой дневник"]];
+let proSel=null,segSel=0,wPhase="all",wType="all";
+function renderDota(){if(!S.dsub)S.dsub="meta";
+  $("#dsubSeg").innerHTML=DSUB.map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.dsub===k}">${n}</button>`).join("");
+  $("#dUpd").textContent=`Патч ${DD.meta.patch} · данные от ${dlabel(DD.meta.updated)}`;
+  DSUB.forEach(([k])=>$("#d_"+k).hidden=S.dsub!==k);
+  ({meta:renderMeta,pro:renderPro,wards:renderWardMap,diary:renderDiary})[S.dsub]()}
+$("#dsubSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.dsub=b.dataset.k;save();renderDota()});
+const mono=n=>n.split(/[\s-]+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const hueOf=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
+function renderMeta(){const m=DD.meta,hs=m.heroes.slice().sort((a,b)=>b.proG-a.proG),mx=Math.max(...hs.map(h=>h.proG));
+  $("#d_meta").innerHTML=`<div class="metahead"><div><span class="pill">Патч ${esc(m.patch)} с ${dlabel(m.patchDate)}</span><h2 style="margin-top:10px">Кого играют на 4-й позиции</h2><p class="note" style="margin:6px 0 0">${esc(m.source)}. Обновлено ${dlabel(m.updated)}.</p></div></div>
+  <div class="herotable" role="table">
+   <div class="hrow hh" role="row"><span></span><span>Герой</span><span>Про-сцена: игры и победы</span><span class="r">Винрейт про</span><span class="r">Паблики Divine</span><span></span></div>
+   ${hs.map((h,i)=>{const wr=h.proG?h.proW/h.proG:0,pw=h.pubG?h.pubW/h.pubG:0;return `<div class="hrow" role="row"><span class="hico" style="--h:${hueOf(h.n)}">${esc(mono(h.n))}</span>
+    <span><b>${esc(h.n)}</b><span class="rolec">${esc(h.pos)}</span></span>
+    <span class="pbar"><i style="width:${h.proG/mx*100}%"><em style="width:${wr*100}%"></em></i><small>${h.proW} из ${h.proG}</small></span>
+    <span class="r big ${wr>=.55?"up":wr<.47?"down":""}">${Math.round(wr*100)}%</span><span class="r">${(pw*100).toFixed(1)}%</span>
+    <span class="r">${h.ex?`<button class="btn ghost sm" data-ex="${esc(h.ex)}">Разбор</button>`:""}</span></div>`}).join("")}
+  </div><ul class="mnotes">${m.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`;
+  $("#d_meta").querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{proSel=b.dataset.ex;segSel=0;S.dsub="pro";renderDota()})}
+function renderPro(){const list=DD.pro.slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));if(!list.length){$("#d_pro").innerHTML=`<p class="muted">Разборов пока нет.</p>`;return}
+  const p=list.find(x=>x.id===proSel)||list[0];proSel=p.id;const seg=p.segs[Math.min(segSel,p.segs.length-1)];
+  const won=p.winner===p.side,teamSide=p.side==="radiant"?"Radiant, внизу слева":"Dire, вверху справа";
+  const wardsHere=p.wards.filter(w=>w[0]<=seg.to);
+  const inner=wardsHere.map(([t,x,y,k])=>{const now=t>=seg.from;return `<g opacity="${now?1:.32}">${wardIcon(x,y,k,now)}${now?`<text x="${x+3.4}" y="${y-2.4}" font-size="3" font-weight="800" fill="#fff" stroke="#000" stroke-width=".55" paint-order="stroke">${fmtT(t)}</text>`:""}<title>${k==="o"?"Обсервер":"Сентри"} ${fmtT(t)}</title></g>`}).join("");
+  const itemsNow=p.items.filter(([t])=>t>=seg.from&&t<seg.to),killsNow=p.kills.filter(([t])=>t>=seg.from&&t<seg.to);
+  const q=encodeURIComponent(`${p.radiant} vs ${p.dire} ${p.league}`);
+  $("#d_pro").innerHTML=`<div class="prolist">${list.map(x=>`<button class="procard ${x.id===p.id?"on":""}" data-id="${esc(x.id)}"><span class="hico sm" style="--h:${hueOf(x.hero)}">${esc(mono(x.hero))}</span><span><b>${esc(x.player)} · ${esc(x.hero)}</b><small>${esc(x.league)} · ${dlabel(x.date)} · ${x.winner===x.side?"победа":"поражение"}</small></span></button>`).join("")}</div>
+  <div class="prohead"><div><span class="pill">${esc(p.league)} · ${dlabel(p.date)}</span><h2 class="proname">${esc(p.player)} на ${esc(p.hero)}</h2>
+    <p class="muted" style="margin:6px 0 0">${esc(p.team)} (${teamSide}) против ${esc(p.side==="radiant"?p.dire:p.radiant)} · ${won?"победа":"поражение"} за ${fmtT(p.dur)}</p></div>
+    <div class="kpis"><div><span>KDA</span><b>${p.kda.join("/")}</b></div><div><span>Обсерверы</span><b>${p.obs}</b></div><div><span>Сентри</span><b>${p.sen}</b></div><div><span>Ценность</span><b>${(p.nw/1000).toFixed(1)}k</b></div></div></div>
+  <p class="note" style="margin:4px 0 12px">Союзники: ${esc(p.allies)}. Против: ${esc(p.enemies)}.</p>
+  <div class="tline" role="tablist">${p.segs.map((s,i)=>`<button role="tab" aria-selected="${i===segSel}" data-i="${i}" style="flex:${Math.max(1,(s.to-s.from)/60)}"><b>${fmtT(s.from)}–${fmtT(s.to)}</b><span>${esc(s.title)}</span></button>`).join("")}</div>
+  <div class="mapmode" style="margin-top:14px"><div class="mapstage"><div class="clock">${fmtT(seg.from)} – ${fmtT(seg.to)}</div>${mapBox(inner,"","Варды игрока в этом отрезке")}</div>
+   <div class="mside"><h2 style="font-size:22px;line-height:1.25">${esc(seg.title)}</h2><p style="margin:10px 0 12px">${esc(seg.text)}</p>
+    ${(()=>{const ws=p.wards.filter(w=>w[0]>=seg.from&&w[0]<seg.to);return ws.length?`<div class="wlist">${ws.map(([t,x,y,k])=>{const X=p.side==="dire"?100-x:x,Y=p.side==="dire"?100-y:y;return `<div><span class="sn ${k}">${k==="o"?"О":"С"}</span><b>${fmtT(t)}</b><span>${esc(placeTxt(X,Y).replace("Своя половина","Своя половина ("+(p.side==="dire"?"Dire":"Radiant")+")").replace("Чужая половина","Половина врага"))}</span></div>`}).join("")}</div>`:""})()}
+    ${killsNow.length?`<div class="evline"><span class="evk">Убийства</span>${killsNow.map(([t,n])=>`<span class="ev">${fmtT(t)} ${esc(n)}</span>`).join("")}</div>`:""}
+    ${itemsNow.length?`<div class="evline"><span class="evk">Предметы</span>${itemsNow.map(([t,n])=>`<span class="ev">${fmtT(t)} ${esc(itemName(n))}</span>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="segPrev" ${segSel?"":"disabled"}>Назад</button><button class="btn go sm" id="segNext" ${segSel<p.segs.length-1?"":"disabled"}>Дальше по матчу</button></div>
+    <div class="legend" style="margin-top:12px"><span><i style="background:#ffd34d"></i>обсервер</span><span><i style="background:#58aef5"></i>сентри</span><span>бледные — поставлены раньше</span></div></div></div>
+  <div class="grid g2" style="margin-top:16px"><div class="card inset"><h3>Что забрать себе</h3><ul class="mnotes">${p.take.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>
+   <div class="card inset"><h3>Посмотреть сам матч</h3><p class="note" style="margin:6px 0 10px">Видео нельзя встроить прямо в приложение, но можно открыть запись и данные по матчу.</p>
+    <div class="row"><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}">Запись на YouTube</a><a class="btn ghost sm" href="https://www.opendota.com/matches/${esc(p.id)}/vision">Варды на карте OpenDota</a><a class="btn ghost sm" href="https://www.dotabuff.com/matches/${esc(p.id)}">Dotabuff</a><a class="btn ghost sm" href="https://stratz.com/matches/${esc(p.id)}">Stratz</a></div>
+    <button class="btn ghost sm askC" style="margin-top:10px" data-q="Разбери подробнее матч ${esc(p.player)} на ${esc(p.hero)} (${esc(p.league)}, отрезок ${fmtT(seg.from)}–${fmtT(seg.to)}: ${esc(seg.title)}). Что из этого я могу повторить на 4-й позиции в своих играх на 4300 MMR?">Спросить Claude про этот отрезок</button></div></div>`;
+  $("#d_pro").querySelectorAll(".procard").forEach(b=>b.onclick=()=>{proSel=b.dataset.id;segSel=0;renderPro()});
+  $("#d_pro").querySelectorAll(".tline button").forEach(b=>b.onclick=()=>{segSel=+b.dataset.i;renderPro()});
+  $("#segPrev").onclick=()=>{segSel--;renderPro()};$("#segNext").onclick=()=>{segSel++;renderPro()}}
+const PH=[["all","Вся игра",0,1e9],["e","0–10 мин",0,600],["m","10–20",600,1200],["l","20–35",1200,2100],["x","35+",2100,1e9]];
+function zone(x,y){return y>x+5?"own":y<x-5?"enemy":"river"}
+function placeTxt(x,y){const d=y-x,side=Math.abs(d)<=5?"river":d>0?"own":"enemy",t=(x+y)/2;
+  const nearTop=(x<24&&y<80)||(y<24&&x>20),nearBot=(y>76&&x>20)||(x>76&&y<80),nearMid=Math.abs(x+y-100)<9;
+  if(side==="river")return "Река, "+(t<38?"верхняя часть, у верхней руны":t>62?"нижняя часть, у нижней руны":"у центра, рядом с мидом");
+  const half=side==="own"?"Своя половина":"Чужая половина";
+  if(side==="own"&&x<26&&y>74)return "У своей базы, подход к высоте";if(side==="enemy"&&x>74&&y<26)return "У вражеской базы, подход к высоте";
+  const lane=nearMid?"у центральной линии":nearTop?"у верхней линии":nearBot?"у нижней линии":"";
+  const jungle=side==="own"?(x+y<100?"верхний лес (между верхом и мидом)":"основной лес (между мидом и низом)"):(x+y<100?"основной лес врага (между верхом и мидом)":"нижний лес врага (между мидом и низом)");
+  return half+", "+(lane||jungle)}
+function clusters(sp){const out=[];sp.forEach(s=>{const c=out.find(c=>Math.hypot(c.x-s[1],c.y-s[2])<6&&c.k===s[3]);if(c){c.n++;c.t.push(s[0]);c.x=(c.x*(c.n-1)+s[1])/c.n;c.y=(c.y*(c.n-1)+s[2])/c.n;c.m.add(s[4])}else out.push({x:s[1],y:s[2],k:s[3],n:1,t:[s[0]],m:new Set([s[4]])})});
+  return out.sort((a,b)=>b.n-a.n||a.t[0]-b.t[0]).slice(0,8)}
+let wSel=-1,calOpen=false;
+function renderWardMap(){const ph=PH.find(p=>p[0]===wPhase),sp=DD.wards.spots.filter(s=>s[0]>=ph[2]&&s[0]<ph[3]&&(wType==="all"||s[3]===wType));
+  const cl=clusters(sp);if(wSel>=cl.length)wSel=-1;
+  const dots=sp.map(s=>`<g opacity="${wSel<0?.9:.35}">${wardIcon(s[1],s[2],s[3],false)}<title>${s[3]==="o"?"Обсервер":"Сентри"} ${fmtT(s[0])} · ${s[5]}</title></g>`).join("");
+  const ring=cl.map((c,i)=>`<g class="cl" data-i="${i}" style="cursor:pointer"><circle cx="${c.x}" cy="${c.y}" r="${i===wSel?7.5:5.5}" fill="${c.k==="o"?"#ffd34d":"#58aef5"}" fill-opacity="${i===wSel?.35:.16}" stroke="${i===wSel?"#fff":c.k==="o"?"#ffd34d":"#58aef5"}" stroke-width="${i===wSel?1:.6}"/><circle cx="${c.x+4.6}" cy="${c.y-4.6}" r="2.7" fill="#1a0f12" stroke="#fff" stroke-width=".5"/><text x="${c.x+4.6}" y="${c.y-3.5}" font-size="3.2" text-anchor="middle" font-weight="800" fill="#fff">${i+1}</text></g>`).join("");
+  const z={own:0,river:0,enemy:0};sp.forEach(s=>{const d=s[2]-s[1];z[Math.abs(d)<=5?"river":d>0?"own":"enemy"]++});const n=sp.length||1,pc=k=>Math.round(z[k]/n*100);
+  const mids=[...new Set(DD.wards.spots.map(s=>s[4]))];
+  $("#d_wards").innerHTML=`<div class="mapmode"><div><div class="mapstage" id="wmStage">${mapBox(dots+ring,"","Варды 4-й позиции")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="calBtn">${MAPIMG?"Настроить карту":"Поставить настоящую карту доты"}</button>${mids.map(id=>`<a class="btn ghost sm" href="https://www.opendota.com/matches/${esc(id)}/vision">Варды матча ${esc(String(id).slice(-4))} на карте OpenDota</a>`).join("")}</div>
+    ${calOpen||!MAPIMG?calPanel():""}</div>
+   <div class="mside"><h2 style="font-size:22px">Где 4-ка ставит варды</h2><p class="note" style="margin:6px 0 12px">${DD.wards.spots.length} вардов из ${mids.length} про-матчей на патче ${esc(DD.meta.patch)}. Показано за Radiant (база внизу слева), варды игроков Dire отражены.</p>
+    <div class="seg" id="phSeg">${PH.map(([k,nm])=>`<button data-k="${k}" aria-pressed="${wPhase===k}">${nm}</button>`).join("")}</div>
+    <div class="seg" id="tySeg" style="margin-top:8px">${[["all","Все"],["o","Обсерверы"],["s","Сентри"]].map(([k,nm])=>`<button data-k="${k}" aria-pressed="${wType===k}">${nm}</button>`).join("")}</div>
+    <h3 style="margin:16px 0 8px">Самые частые места</h3><div class="spots">${cl.length?cl.map((c,i)=>`<button class="spot ${i===wSel?"on":""}" data-i="${i}"><span class="sn ${c.k}">${i+1}</span><span><b>${esc(placeTxt(c.x,c.y))}</b><small>${c.k==="o"?"Обсервер":"Сентри"} · ${c.n} ${c.n===1?"раз":c.n<5?"раза":"раз"} · обычно на ${fmtT(c.t.sort((a,b)=>a-b)[Math.floor(c.t.length/2)])}</small></span></button>`).join(""):`<p class="muted">В этой фазе вардов нет.</p>`}</div>
+    <div class="zbars">${[["own","Своя половина"],["river","Река"],["enemy","Чужая половина"]].map(([k,nm])=>`<div class="zrow"><span>${nm}</span><div class="bar"><b style="width:${pc(k)}%"></b></div><b>${sp.length?pc(k):0}%</b></div>`).join("")}</div></div></div>`;
+  $("#phSeg").onclick=e=>{const b=e.target.closest("button");if(b){wPhase=b.dataset.k;wSel=-1;renderWardMap()}};$("#tySeg").onclick=e=>{const b=e.target.closest("button");if(b){wType=b.dataset.k;wSel=-1;renderWardMap()}};
+  $("#d_wards").querySelectorAll(".spot,.cl").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;wSel=wSel===i?-1:i;renderWardMap()});
+  $("#calBtn").onclick=()=>{calOpen=!calOpen;renderWardMap()};bindCal()}
+function calPanel(){const m=MAPIMG||{s:1,dx:0,dy:0};return `<div class="calp"><h3>Настоящая карта доты</h3><p class="note" style="margin:6px 0 10px">Сделай скриншот миникарты (в игре или найди картинку карты) и загрузи сюда. Обрежь его ровно по краям карты — тогда варды встанут точно. Картинка хранится только у тебя.</p>
+  <label class="btn go sm" style="display:inline-flex;cursor:pointer">Загрузить картинку<input type="file" id="mapFile" accept="image/*" style="display:none"></label>
+  ${MAPIMG?`<div class="calr"><label>Масштаб <input type="range" id="cS" min="0.8" max="1.25" step="0.005" value="${m.s}"></label><label>Сдвиг вбок <input type="range" id="cX" min="-12" max="12" step="0.2" value="${m.dx}"></label><label>Сдвиг вверх-вниз <input type="range" id="cY" min="-12" max="12" step="0.2" value="${m.dy}"></label></div>
+  <p class="note">Подгони так, чтобы варды легли на линии и реку как в игре. Нижний левый угол — база Radiant.</p><div class="row"><button class="btn ghost sm" id="cReset">Сбросить подгонку</button><button class="btn ghost sm" id="cDel">Убрать картинку</button></div>`:""}</div>`}
+function saveMap(){if(window.TGS)TGS.pushMap();try{MAPIMG?localStorage.setItem("apg-map",JSON.stringify(MAPIMG)):localStorage.removeItem("apg-map")}catch(e){toast("Картинка слишком большая для памяти браузера")}
+  if(mapRef)(MAPIMG?mapRef.set(MAPIMG):mapRef.delete()).catch(()=>{})}
+let mapRef=null,calT;
+function bindCal(){const f=$("#mapFile");if(f)f.onchange=()=>{const file=f.files[0];if(!file)return;const img=new Image();const url=URL.createObjectURL(file);
+   img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),cv=document.createElement("canvas");cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+     MAPIMG={src:cv.toDataURL("image/jpeg",.82),s:1,dx:0,dy:0};URL.revokeObjectURL(url);saveMap();calOpen=true;renderWardMap()};img.src=url};
+  [["#cS","s"],["#cX","dx"],["#cY","dy"]].forEach(([id,k])=>{const el=$(id);if(el)el.oninput=()=>{MAPIMG[k]=+el.value;const st=$("#wmStage");st.innerHTML=st.innerHTML.replace(/<image[^>]*>/,mapLayer().replace(/^<rect[^>]*>/,""));clearTimeout(calT);calT=setTimeout(saveMap,500)}});
+  const r=$("#cReset");if(r)r.onclick=()=>{Object.assign(MAPIMG,{s:1,dx:0,dy:0});saveMap();renderWardMap()};const d=$("#cDel");if(d)d.onclick=()=>{MAPIMG=null;saveMap();renderWardMap()}}
+/* загрузка свежих данных из базы приложения (их пишет ежедневное обновление) */
+async function loadShared(db){try{
+  const m=await db.doc("meta/current").get();if(m.exists&&m.data().patch)DD.meta=m.data();
+  const w=await db.doc("wards/pos4").get();if(w.exists&&Array.isArray(w.data().spots))DD.wards=w.data();
+  const pr=await db.collection("pro").get();const got=pr.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.segs));
+  if(got.length){const ids=new Set(got.map(x=>String(x.id)));DD.pro=[...got,...DD.pro.filter(x=>!ids.has(String(x.id)))]}
+  const ch=await db.collection("chess").get();ch.docs.forEach(d=>{const ps=d.data().puzzles;if(Array.isArray(ps))ps.forEach(p=>{if(p&&p.fen&&p.t&&!POOL.some(q=>q.fen===p.fen))POOL.push({m:+p.m||1,fen:String(p.fen),t:p.t})})});
+  if(!$("#v-journal").hidden)renderDota()}catch(e){}}
+
+/* ---------- дневник доты ---------- */
+let role="4",win="1",picked=new Set();
+function segs(id,attr,set){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$$(id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));set(b.dataset[attr])})}
+segs("#roleSeg","r",v=>{role=v;picked.clear();renderTags()});segs("#resSeg","w",v=>win=v);
+function renderTags(){$("#tags").innerHTML=[...TAGS[role],...TAGS.all].map(t=>`<button type="button" aria-pressed="${picked.has(t)}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}
+$("#tags").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t))});
+const mmrNow=()=>S.matches.reduce((a,m)=>a+(m.w?m.d:-m.d),S.startMmr);
+$("#saveMatch").onclick=()=>{const d=Math.abs(parseInt($("#delta").value)||0);
+  S.matches.push({id:Date.now(),day:TODAY(),role:+role,w:win==="1",d,hero:$("#heroIn").value.trim().slice(0,40),tags:[...picked],note:$("#note").value.trim().slice(0,400)});
+  day().dota++;picked.clear();$("#heroIn").value="";$("#note").value="";renderTags();gain("dota",15);renderDota()};
+function topMistakes(n){const c={};S.matches.slice(-n).forEach(m=>m.tags.forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+function renderDiary(){const now=mmrNow(),left=Math.max(0,TITAN-now);
+  $("#dotaSub").textContent=left?`Сейчас ${now} MMR. До Титана примерно ${left}, это около ${Math.ceil(left/25)} чистых побед. Записывай каждую игру с одной главной ошибкой.`:`Сейчас ${now} MMR. Ты в Титане!`;
+  const st=r=>{const g=S.matches.filter(m=>m.role===r);return g.length?Math.round(g.filter(m=>m.w).length/g.length*100)+"%":"—"};
+  $("#dstats").innerHTML=[["Игр",S.matches.length],["Винрейт pos 4",st(4)],["Винрейт pos 1",st(1)]].map(([a,b])=>`<div><div class="note">${a}</div><div class="stat">${b}</div></div>`).join("");
+  const tm=topMistakes(20),mx=tm[0]?.[1]||1;
+  $("#mistakes").innerHTML=tm.length?`<p class="note" style="margin:0 0 8px">По последним 20 играм</p>`+tm.slice(0,7).map(([t,v])=>`<div class="mist" style="--c:var(--do)"><span>${esc(t)}</span><div class="bar"><b style="width:${v/mx*100}%"></b></div><b>${v}</b></div>`).join("")+`<button class="btn ghost sm askC" data-q="Разбери мои частые ошибки в доте и дай 3 конкретных упражнения." style="margin-top:10px">Разобрать с Claude</button>`:`<p class="muted">Пока пусто. После игры отметь 1–2 ошибки.</p>`;
+  $("#matches").innerHTML=S.matches.length?S.matches.slice().reverse().map(m=>`<div class="match"><span class="s" style="background:${m.w?"var(--xp)":"var(--do)"}"></span><div><b>${esc(m.hero||"Без героя")}</b> <span class="muted">· ${ROLE[m.role]} · ${ddmm(m.day)}</span>${m.note?`<div class="muted">${esc(m.note)}</div>`:""}</div>
+    <b style="white-space:nowrap;color:${m.w?"var(--xp)":"var(--do)"}">${m.w?"+":"−"}${m.d}</b><button class="x" data-del="${m.id}" aria-label="Удалить игру">✕</button></div>`).join(""):`<p class="muted">Игр ещё нет.</p>`;
+  $("#startMmr").value=S.startMmr;
+  [4,1].forEach(r=>$("#chk"+r).innerHTML=CHK[r].map((t,i)=>`<li><label><input type="checkbox" data-k="${r}-${i}" ${S.chk[r+"-"+i]?"checked":""}>${esc(t)}</label></li>`).join(""));drawMmr()}
+$("#matches").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;S.matches=S.matches.filter(m=>m.id!==+b.dataset.del);save();renderDota()});
+$("#startMmr").addEventListener("change",e=>{S.startMmr=parseInt(e.target.value)||0;save();renderDota()});
+document.addEventListener("change",e=>{const k=e.target.dataset?.k;if(k&&e.target.closest(".check")){S.chk[k]=e.target.checked;save()}});
+const svg=$("#mmrSvg");
+function drawMmr(){const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;let v=S.startMmr;const pts=[v];S.matches.forEach(m=>{v+=m.w?m.d:-m.d;pts.push(v)});
+  const lo=Math.min(...pts)-100,hi=Math.max(TITAN+60,...pts),pl=46,pr=12,pt=14,pb=24,x=i=>pl+(pts.length<2?0:i/(pts.length-1))*(Wd-pl-pr),y=val=>pt+(1-(val-lo)/(hi-lo))*(H-pt-pb);
+  let g="";const step=Wd<520?500:250;for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${t}</text>`;
+  g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${y(TITAN)}" y2="${y(TITAN)}" stroke="var(--xp)" stroke-width="2" stroke-dasharray="6 5"/><text x="${Wd-pr}" y="${y(TITAN)-6}" text-anchor="end" font-size="12" font-weight="700" fill="var(--xp)">Титан</text>`;
+  const d=pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p).toFixed(1)).join(" ");
+  g+=`<path d="${d} L${x(pts.length-1)} ${H-pb} L${pl} ${H-pb}Z" fill="var(--do)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--do)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(pts.at(-1))}" r="5" fill="var(--do)"/><text x="${Math.min(x(pts.length-1),Wd-pr-50)}" y="${y(pts.at(-1))+20}" font-size="13" font-weight="700" fill="var(--ink)">${pts.at(-1)}</text>`;
+  if(pts.length<2)g+=`<text x="${(Wd+pl)/2}" y="${H-pb-12}" text-anchor="middle" font-size="13" fill="var(--mute)">Запиши первую игру, и здесь появится линия</text>`;svg.innerHTML=g}
+const ro=new ResizeObserver(drawMmr);ro.observe(svg);
+
+/* ---------- чат с Claude ---------- */
+let sampleFn=null,chatCtl=null,busy=false;
+const CHIPS=["Составь план прокачки на неделю","Распиши мне задачи на завтра","Как лучше играть 4-ку в мидгейме?","Объясни идею мата в 2 хода"];
+function summary(){const p=k=>`${SK[k].n}: уровень навыка ${lvlOf(S.xp[k])} (${S.xp[k]} XP)`;const wr=S.matches.length?Math.round(S.matches.filter(m=>m.w).length/S.matches.length*100)+"%":"нет игр";
+  return [`Дата: ${TODAY()}.`,p("chess")+`; путь — уровень ${curLvl("chess")} из ${LEVELS.length} (${doneToday("chess")?"сегодня пройден":"сегодня не пройден"}).`,
+   p("dota")+`; путь — урок ${curLvl("dota")} «${DOTA[Math.min(DOTA.length,curLvl("dota"))-1]?.t||""}»; MMR сейчас ${mmrNow()} (цель Титан ≈5620); записано игр ${S.matches.length}, винрейт ${wr}; частые ошибки: ${topMistakes(20).slice(0,4).map(x=>x[0]+" ×"+x[1]).join(", ")||"пока нет"}.`,
+   `Сегодня: шахматы ${day().chess}/${S.goals.chess}, разборы игр ${day().dota}/${S.goals.dota}.`,
+   `Задачи на сегодня: ${visibleTodos().map(t=>t.t+" ("+t.prog+"%"+(t.notes.length?", заметка: "+t.notes.at(-1).t:"")+")").slice(0,10).join("; ")||"нет"}. Задачи на ближайшие 7 дней: ${S.tasks.filter(t=>t.start>TODAY()&&t.start<=addDays(TODAY(),7)).map(t=>t.start+": "+t.t).slice(0,10).join("; ")||"нет"}.`].join("\n")}
+const RULES=()=>`Ты — Claude, личный тренер внутри приложения «k3they». Человек прокачивает два навыка: шахматы (новичок) и Dota 2 (4-я позиция, иногда керри, цель — ранг Титан ≈5620 MMR). Отвечай по-русски, тепло и по делу, коротко: обычно 3–8 предложений или короткий список. Давай конкретные упражнения и проверяй ответы, если человек их присылает. Не выдумывай патч-специфичные детали доты; если не уверен — скажи. Если человек просит добавить задачи или расписать план — используй инструмент add_task (по одной задаче на вызов, можно указать дату YYYY-MM-DD и дату окончания). Форматирование: только **жирный** и списки через «- ».\n\nПрогресс человека сейчас:\n${summary()}`;
+function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n{2,}/).map(par=>{const ls=par.split("\n");if(ls.every(l=>/^\s*[-•]\s+/.test(l)))return "<ul>"+ls.map(l=>"<li>"+l.replace(/^\s*[-•]\s+/,"")+"</li>").join("")+"</ul>";return "<p>"+ls.join("<br>")+"</p>"}).join("")}
+function drawChat(){const m=$("#msgs");m.innerHTML=(S.chat.length?"":`<div class="bub ai"><p>Привет! Я Claude. Вижу твой прогресс по шахматам, испанскому и доте. Спрашивай что угодно: план тренировок, разбор ошибок, упражнения, объяснения.</p></div>`)+
+  S.chat.map(c=>`<div class="bub ${c.role==="user"?"me":"ai"}">${c.role==="user"?esc(c.content).replace(/\n/g,"<br>"):md(c.content)}</div>`).join("");m.scrollTop=m.scrollHeight;
+  $("#chips").innerHTML=busy?"":CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join("")}
+function openChat(q){$("#chat").hidden=false;drawChat();if(q)send(q);else $("#chatIn").focus()}
+$("#chatClose").onclick=()=>{$("#chat").hidden=true};
+$("#chips").onclick=e=>{const b=e.target.closest("button");if(b)send(b.textContent)};
+$("#chatForm").onsubmit=e=>{e.preventDefault();if(busy){chatCtl?.abort();return}const v=$("#chatIn").value.trim();if(v){$("#chatIn").value="";send(v)}};
+$("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chatForm").requestSubmit()}});
+document.addEventListener("click",e=>{const a=e.target.closest(".askC");if(a&&sampleFn)openChat(a.dataset.q)});
+const ERR={not_granted:"Доступ к Claude не разрешён для этой страницы.",rate_limited:"Слишком много запросов или закончился лимит. Попробуй чуть позже.",session_expired:"Нужно заново войти в аккаунт.",refused:"Я не могу ответить на это. Попробуй сформулировать иначе."};
+async function send(q){if(!sampleFn||busy)return;busy=true;S.chat.push({role:"user",content:q.slice(0,2000)});S.chat=S.chat.slice(-30);drawChat();
+  const m=$("#msgs"),b=document.createElement("div");b.className="bub ai";b.textContent="Думаю…";m.appendChild(b);m.scrollTop=m.scrollHeight;$("#chatSend").textContent="Стоп";
+  chatCtl=new AbortController();const added=[];
+  const opts={cache:false,signal:chatCtl.signal,onText:({text})=>{b.innerHTML=md(text);m.scrollTop=m.scrollHeight}};
+  try{const lim=await sampleFn.limits?.().catch(()=>null);if(lim?.tools)opts.tools=[{name:"add_task",description:"Добавляет одну задачу в календарь задач пользователя. Возвращает подтверждение.",inputSchema:{type:"object",properties:{text:{type:"string",description:"Текст задачи, коротко"},date:{type:"string",description:"Дата начала YYYY-MM-DD, по умолчанию сегодня"},end:{type:"string",description:"Дата окончания YYYY-MM-DD для многодневной задачи"}},required:["text"]},
+      execute:({text,date,end})=>{const t=String(text||"").trim();if(!t)throw new Error("пустая задача");const ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));addTodo(t,ok(date)?date:TODAY(),ok(end)?end:"");added.push(t);return "добавлено"}}];
+    const turns=[{role:"user",content:RULES()},...S.chat.filter(c=>!c.err).map(c=>({role:c.role,content:c.content}))];
+    const {text}=await sampleFn(turns,opts);S.chat.push({role:"assistant",content:text})}
+  catch(e){const keep=e?.text;if(keep)S.chat.push({role:"assistant",content:keep});if(e?.code!=="cancelled"){S.chat.push({role:"assistant",err:1,content:ERR[e?.code]||"Не получилось ответить. Попробуй ещё раз."})}
+    if(e?.code==="not_granted"||e?.code==="sampling_disabled"){sampleFn=null;showChat(false)}}
+  if(added.length)toast(`<b>+${added.length}</b> в календарь задач`);
+  busy=false;$("#chatSend").textContent="Отпр.";save();drawChat()}
+function showChat(on){$("#chatOpen1").style.display=on?"flex":"none";$("#chatOpen2").style.display=on?"inline-flex":"none";$$(".askC").forEach(b=>b.hidden=!on);document.body.classList.toggle("noai",!on)}
+$("#chatOpen1").onclick=()=>openChat();$("#chatOpen2").onclick=()=>openChat();
+const st0=document.createElement("style");st0.textContent=".noai .askC{display:none}";document.head.appendChild(st0);document.body.classList.add("noai");
+
+/* ---------- старт ---------- */
+renderTags();renderSide();route();
+(async()=>{try{if(!window.claude?.use)return;const s=await claude.use("sample");if(s){sampleFn=s;showChat(true)}}catch(e){}})();
+(async()=>{try{if(!window.claude?.use)return;const db=await claude.use("db"),user=await claude.use("user");if(!db||!user)return;const id=await user.id();if(!id)return;
+  loadShared(db);dbRef=db.collection("data/users/"+id).doc("state");mapRef=db.collection("data/users/"+id).doc("map");mapRef.get().then(s=>{const m=s.exists&&s.data();if(m&&String(m.src).startsWith("data:image/")&&!MAPIMG){MAPIMG=m;try{localStorage.setItem("apg-map",JSON.stringify(m))}catch(e){}if(!$("#v-journal").hidden)renderDota()}}).catch(()=>{});const tm=setTimeout(()=>$("#sync").textContent="Аккаунт недоступен, сохраняю в браузере",10000);
+  const snap=await dbRef.get();clearTimeout(tm);
+  if(snap.exists){const r=JSON.parse(snap.data().state||"{}");if((r.updated||0)>(S.updated||0)){S=fix(r);tidy();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DQ=null;renderSide();route()}}
+  if(!snap.exists||(S.updated||0)>0)push();$("#sync").textContent="Сохранено в аккаунте"}catch(e){$("#sync").textContent="Сохраняю в этом браузере"}})();
+(async()=>{try{if(!window.claude?.use)return;const desk=await claude.use("desktop");if(!desk)return;
+  if(desk.app?.dock){const cv=document.createElement("canvas");cv.width=cv.height=256;const x=cv.getContext("2d");const gr=x.createLinearGradient(0,0,256,256);gr.addColorStop(0,"#ffc061");gr.addColorStop(.5,"#ff7a5c");gr.addColorStop(1,"#e0457b");x.fillStyle=gr;x.beginPath();x.roundRect(0,0,256,256,64);x.fill();x.fillStyle="#fff";x.beginPath();x.moveTo(128,50);x.lineTo(196,128);x.lineTo(158,128);x.lineTo(158,200);x.lineTo(98,200);x.lineTo(98,128);x.lineTo(60,128);x.closePath();x.fill();desk.app.dock.setIcon(cv.toDataURL("image/png")).catch(()=>{})}
+  if(!desk.fs&&(await desk.install?.state())==="available"){const b=$("#install");b.style.display="inline-flex";b.onclick=()=>desk.install.request().then(r=>{if(r==="installed")b.style.display="none"}).catch(()=>{})}}catch(e){}})();
+
+
+/* ---------- Telegram Mini App ---------- */
+(()=>{const T=window.Telegram&&Telegram.WebApp;if(!T||!T.initData)return;const CS=T.CloudStorage;
+  try{T.ready();T.expand();T.disableVerticalSwipes&&T.disableVerticalSwipes();document.documentElement.dataset.theme=T.colorScheme==="light"?"light":"dark";
+    T.setHeaderColor&&T.setHeaderColor(T.colorScheme==="light"?"#fff3ea":"#1a0e12");T.setBackgroundColor&&T.setBackgroundColor(T.colorScheme==="light"?"#fff3ea":"#1a0e12")}catch(e){}
+  const back=()=>{location.hash="#today"};T.BackButton&&T.BackButton.onClick(back);
+  const syncBack=()=>{const v=location.hash.slice(1)||"today";try{v==="today"?T.BackButton.hide():T.BackButton.show()}catch(e){}};addEventListener("hashchange",syncBack);syncBack();
+  const hap=t=>{try{T.HapticFeedback.notificationOccurred(t)}catch(e){}};const tap=()=>{try{T.HapticFeedback.selectionChanged()}catch(e){}};
+  document.addEventListener("click",e=>{if(e.target.closest("button,a"))tap()},true);
+  const oldToast=toast;toast=h=>{oldToast(h);if(/уровень/i.test(h))hap("success")};
+  const ok=()=>CS&&T.isVersionAtLeast&&T.isVersionAtLeast("6.9");
+  const get=keys=>new Promise(r=>CS.getItems(keys,(e,v)=>r(e?{}:v||{})));
+  const set=(k,v)=>new Promise(r=>CS.setItem(k,v,(e)=>r(!e)));
+  async function writeChunks(prefix,str){const n=Math.ceil(str.length/4000);for(let i=0;i<n;i++)await set(prefix+i,str.slice(i*4000,(i+1)*4000));await set(prefix+"n",String(n))}
+  async function readChunks(prefix){const h=await get([prefix+"n"]);const n=+h[prefix+"n"]||0;if(!n)return null;const ks=[...Array(n).keys()].map(i=>prefix+i);let out="";for(let i=0;i<ks.length;i+=20){const v=await get(ks.slice(i,i+20));ks.slice(i,i+20).forEach(k=>out+=v[k]||"")}return out}
+  let busy=false,again=false;
+  window.TGS={async push(){if(!ok())return;if(busy){again=true;return}busy=true;try{await writeChunks("s",JSON.stringify(S));$("#sync").textContent="Сохранено в Telegram"}catch(e){}busy=false;if(again){again=false;TGS.push()}},
+    async pushMap(){if(!ok())return;try{if(MAPIMG)await writeChunks("m",JSON.stringify(MAPIMG));else await set("mn","0")}catch(e){}}};
+  $("#sync").textContent="Синхронизация с Telegram…";
+  (async()=>{if(!ok()){$("#sync").textContent="Сохраняю на этом устройстве";return}
+    try{const s=await readChunks("s");if(s){const r=JSON.parse(s);if((r.updated||0)>(S.updated||0)){S=fix(r);tidy();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DQ=null;renderSide();route()}}else TGS.push();
+      if(!MAPIMG){const m=await readChunks("m");if(m){const v=JSON.parse(m);if(String(v.src).startsWith("data:image/")){MAPIMG=v;try{localStorage.setItem("apg-map",m)}catch(e){}}}}
+      $("#sync").textContent="Сохранено в Telegram"}catch(e){$("#sync").textContent="Сохраняю на этом устройстве"}})();
+})();
+/* общие данные: мета, разборы, варды, шахматы — из папки data рядом с приложением */
+(async()=>{const j=u=>fetch(u+"?v="+TODAY(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [m,w,pr,ch]=await Promise.all([j("data/meta.json"),j("data/wards.json"),j("data/pro.json"),j("data/chess.json")]);
+  if(m&&m.patch)DD.meta=m;if(w&&Array.isArray(w.spots))DD.wards=w;
+  if(Array.isArray(pr)){const got=pr.filter(x=>x&&x.id&&Array.isArray(x.segs)),ids=new Set(got.map(x=>String(x.id)));DD.pro=[...got,...DD.pro.filter(x=>!ids.has(String(x.id)))]}
+  if(Array.isArray(ch))ch.forEach(p=>{if(p&&p.fen&&p.t&&!POOL.some(q=>q.fen===p.fen))POOL.push({m:+p.m||1,fen:String(p.fen),t:p.t})});
+  if(!$("#v-journal").hidden)renderDota()})();
+/* перенос прогресса */
+window.openTransferTG=openTransfer;function openTransfer(){const box=document.createElement("div");box.className="chat";box.style.cssText="top:auto;height:auto;max-height:80%";
+  box.innerHTML=`<div class="chathead"><div><b>Перенос прогресса</b><span>из версии в Claude</span></div><button class="x" aria-label="Закрыть">✕</button></div><div style="padding:16px;display:grid;gap:10px"><p class="note" style="margin:0">В версии в Claude открой «Сегодня» → «Скопировать прогресс» и вставь код сюда. Текущий прогресс здесь заменится.</p><textarea id="trIn" placeholder="Вставь код" style="min-height:120px"></textarea><button class="btn go" id="trGo">Перенести</button></div>`;
+  document.body.appendChild(box);box.querySelector(".x").onclick=()=>box.remove();
+  box.querySelector("#trGo").onclick=()=>{try{const r=JSON.parse(decodeURIComponent(escape(atob(box.querySelector("#trIn").value.trim()))));if(!r||!r.days)throw 0;S=fix(r);tidy();S.updated=Date.now();save();box.remove();renderSide();route();toast("<b>Готово</b> прогресс перенесён")}catch(e){toast("Код не подошёл")}}}
+
+}
