@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>k3they</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Приватный доступ: открывается только у владельца в Telegram */
+(function(){var OWNER=830996385,T=window.Telegram&&Telegram.WebApp,u=T&&T.initDataUnsafe&&T.initDataUnsafe.user;
+  if(u&&u.id===OWNER)return;document.documentElement.setAttribute("data-lock","1");
+  document.addEventListener("DOMContentLoaded",function(){try{T&&T.ready()}catch(e){}
+    document.body.innerHTML='<div class="lockscr"><div class="lockico">🔒</div><h1>Приватное приложение</h1><p>Это личный трекер, доступ только у владельца.</p></div>'})})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
@@ -364,6 +371,9 @@ summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;font-famil
  .ring.big .c b{font-size:40px}
 }
 @media(prefers-reduced-motion:reduce){.pulse,.popup,.me.swing{animation:none}.shake{animation:none}.bar b,.toast{transition:none}}
+html[data-lock] .app,html[data-lock] .tabbar,html[data-lock] .chat{display:none!important}
+.lockscr{min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px}
+.lockscr p{color:var(--mute);margin:0}.lockico{font-size:44px}
 </style>
 </head>
 <body>
