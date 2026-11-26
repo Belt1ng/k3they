@@ -406,13 +406,13 @@ function trRead(el){const q=pick(READ),opts=shuffle(q.o.map((t,i)=>({t,ok:i===0}
 let DD=JSON.parse(JSON.stringify(DSEED));
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const itemName=k=>String(k).split("_").map(w=>w==="of"?w:w[0].toUpperCase()+w.slice(1)).join(" ").replace("Aghanims","Aghanim's").replace("Pers","Perseverance");
-const DSUB=[["meta","Мета pos 4"],["pro","Разборы матчей"],["wards","Варды pos 4"],["diary","Мой дневник"]];
+const DSUB=[["mine","Мои игры"],["meta","Мета pos 4"],["pro","Разборы матчей"],["wards","Варды pos 4"],["diary","Мой дневник"]];
 let proSel=null,segSel=0,wPhase="all",wType="all";
-function renderDota(){if(!S.dsub)S.dsub="meta";
+function renderDota(){if(!S.dsub)S.dsub="mine";
   $("#dsubSeg").innerHTML=DSUB.map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.dsub===k}">${n}</button>`).join("");
   $("#dUpd").textContent=`Патч ${DD.meta.patch} · данные от ${dlabel(DD.meta.updated)}`;
   DSUB.forEach(([k])=>$("#d_"+k).hidden=S.dsub!==k);
-  ({meta:renderMeta,pro:renderPro,wards:renderWardMap,diary:renderDiary})[S.dsub]()}
+  ({mine:renderMine,meta:renderMeta,pro:renderPro,wards:renderWardMap,diary:renderDiary})[S.dsub]()}
 $("#dsubSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.dsub=b.dataset.k;save();renderDota()});
 const mono=n=>n.split(/[\s-]+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const hueOf=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
@@ -587,6 +587,115 @@ renderTags();renderSide();route();
   if(desk.app?.dock){const cv=document.createElement("canvas");cv.width=cv.height=256;const x=cv.getContext("2d");const gr=x.createLinearGradient(0,0,256,256);gr.addColorStop(0,"#ffc061");gr.addColorStop(.5,"#ff7a5c");gr.addColorStop(1,"#e0457b");x.fillStyle=gr;x.beginPath();x.roundRect(0,0,256,256,64);x.fill();x.fillStyle="#fff";x.beginPath();x.moveTo(128,50);x.lineTo(196,128);x.lineTo(158,128);x.lineTo(158,200);x.lineTo(98,200);x.lineTo(98,128);x.lineTo(60,128);x.closePath();x.fill();desk.app.dock.setIcon(cv.toDataURL("image/png")).catch(()=>{})}
   if(!desk.fs&&(await desk.install?.state())==="available"){const b=$("#install");b.style.display="inline-flex";b.onclick=()=>desk.install.request().then(r=>{if(r==="installed")b.style.display="none"}).catch(()=>{})}}catch(e){}})();
 
+
+/* ---------- Мои игры: разбор собственных матчей через OpenDota ---------- */
+const OD="https://api.opendota.com/api/";
+const odGet=p=>fetch(OD+p).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
+let HEROES=null;
+async function loadHeroes(){if(HEROES)return HEROES;try{HEROES=JSON.parse(localStorage.getItem("od-heroes")||"null")}catch(e){}
+  if(!HEROES){HEROES=await odGet("constants/heroes");try{localStorage.setItem("od-heroes",JSON.stringify(HEROES))}catch(e){}}return HEROES}
+const hName=id=>HEROES&&HEROES[id]?HEROES[id].localized_name:"Герой "+id;
+const hNpc=id=>HEROES&&HEROES[id]?HEROES[id].name:"";
+const RANKS_D=["","Рекрут","Страж","Рыцарь","Герой","Легенда","Властелин","Божество","Титан"];
+const rankTxt=t=>t?(Math.floor(t/10)>=8?"Титан":RANKS_D[Math.floor(t/10)]+" "+(t%10||"")):"без ранга";
+function parseSteam(s){s=String(s||"").trim();const m=s.match(/(\d{5,20})/);if(!m)return null;
+  try{const n=BigInt(m[1]);const base=76561197960265728n;return String(n>base?n-base:n)}catch(e){return null}}
+const MY={list:null,err:"",match:null,mid:null,loading:false,poll:0,wPh:"all"};
+function renderMine(){const el=$("#d_mine");
+  if(!S.steam){el.innerHTML=`<div class="minesetup"><h2>Разбор твоих игр</h2><p>Укажи свой аккаунт, и я подтяну последние игры из OpenDota. Нажимаешь на матч — получаешь разбор ошибок и сравнение с про-игроками на 4-й позиции.</p>
+    <form id="stForm" class="row" style="flex-wrap:nowrap;max-width:560px"><input id="stIn" placeholder="Friend ID, ссылка на Steam, Dotabuff или OpenDota" autocomplete="off" aria-label="Steam ID"><button class="btn go">Подключить</button></form>
+    <div class="howto"><b>Где взять:</b> в Steam → Друзья → Добавить друга → «Ваш код для друзей» (это и есть ID). Или ссылка вида steamcommunity.com/profiles/7656…, dotabuff.com/players/…<br>
+    <b>Важно:</b> в Доте открой Настройки → Параметры → Социальное и включи «Делиться данными о матчах» (Expose Public Match Data), иначе матчи не будут видны.</div></div>`;
+    $("#stForm").onsubmit=e=>{e.preventDefault();const id=parseSteam($("#stIn").value);if(!id){toast("Не вижу ID: нужна ссылка с цифрами или код для друзей");return}S.steam=id;save();MY.list=null;renderMine()};return}
+  if(!MY.list&&!MY.loading&&!MY.err){loadMine();}
+  const head=MY.prof?`<div class="myprof">${MY.prof.avatar?`<img src="${esc(MY.prof.avatar)}" alt="" width="44" height="44">`:""}<div><b>${esc(MY.prof.name)}</b><span>${esc(rankTxt(MY.prof.rank))} · ID ${esc(S.steam)}</span></div><button class="btn ghost sm" id="stChange">Сменить</button><button class="btn ghost sm" id="stReload">Обновить</button></div>`:"";
+  el.innerHTML=`${head}${MY.err?`<div class="fb bad">${esc(MY.err)}</div><button class="btn ghost sm" id="stChange2" style="margin-top:8px">Указать другой ID</button>`:""}
+   ${MY.loading&&!MY.list?`<p class="muted">Загружаю игры…</p>`:""}
+   ${MY.list?`<div class="mylist">${MY.list.map(m=>{const rad=m.player_slot<128,won=rad===m.radiant_win;return `<button class="mym ${m.match_id==MY.mid?"on":""} ${won?"w":"l"}" data-id="${m.match_id}"><span class="hico sm" style="--h:${hueOf(hName(m.hero_id))}">${esc(mono(hName(m.hero_id)))}</span><span><b>${esc(hName(m.hero_id))}</b><small>${won?"Победа":"Поражение"} · ${m.kills}/${m.deaths}/${m.assists} · ${fmtT(m.duration)}${m.version?"":" · не разобран"}</small><small>${new Date(m.start_time*1000).toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</small></span></button>`}).join("")}</div>`:""}
+   <div id="myAn"></div>`;
+  const ch=$("#stChange")||$("#stChange2");if(ch)ch.onclick=()=>{S.steam="";MY.list=null;MY.err="";MY.prof=null;save();renderMine()};
+  const rl=$("#stReload");if(rl)rl.onclick=()=>{MY.list=null;MY.err="";renderMine()};
+  el.querySelectorAll(".mym").forEach(b=>b.onclick=()=>openMyMatch(b.dataset.id));
+  if(MY.match)renderAnalysis()}
+async function loadMine(){MY.loading=true;MY.err="";try{await loadHeroes();
+  const [p,list]=await Promise.all([odGet("players/"+S.steam),odGet("players/"+S.steam+"/recentMatches")]);
+  MY.prof={name:p.profile?.personaname||"Игрок",avatar:p.profile?.avatarmedium||"",rank:p.rank_tier};
+  MY.list=(list||[]).slice(0,20);if(!MY.list.length)MY.err="Матчей не видно. Проверь, что в Доте включено «Делиться данными о матчах», и сыграй хотя бы одну игру после этого.";}
+  catch(e){MY.err="Не получилось загрузить данные OpenDota ("+e.message+"). Проверь ID и интернет."}
+  MY.loading=false;if(S.dsub==="mine")renderMine()}
+async function openMyMatch(id){MY.mid=id;MY.match=null;$("#myAn").innerHTML=`<p class="muted">Загружаю матч…</p>`;renderMineListOnly();
+  try{const m=await odGet("matches/"+id);MY.match=m;renderAnalysis()}catch(e){$("#myAn").innerHTML=`<div class="fb bad">Матч не загрузился (${esc(e.message)}).</div>`}}
+function renderMineListOnly(){document.querySelectorAll(".mym").forEach(b=>b.classList.toggle("on",b.dataset.id==MY.mid))}
+async function requestParse(id){const box=$("#myAn");try{const r=await fetch(OD+"request/"+id,{method:"POST"}).then(r=>r.json());const job=r.job&&r.job.jobId;
+  box.innerHTML=`<div class="fb info">OpenDota разбирает запись матча. Обычно это занимает 1–5 минут, страница обновится сама.</div>`;let n=0;
+  clearInterval(MY.poll);MY.poll=setInterval(async()=>{n++;try{const st=job?await odGet("request/"+job):null;if(!st||n>=30){clearInterval(MY.poll);const m=await odGet("matches/"+id);MY.match=m;renderAnalysis()}}catch(e){}},10000)}
+  catch(e){box.innerHTML=`<div class="fb bad">Не получилось запросить разбор: ${esc(e.message)}</div>`}}
+/* базовые значения про-4к из разобранных матчей */
+function proBase(){const ps=DD.pro.filter(p=>p.dur>0);if(!ps.length)return {obs:2.1,sen:3,first:314};
+  const avg=f=>ps.reduce((a,p)=>a+f(p),0)/ps.length;
+  return {obs:avg(p=>p.obs/(p.dur/600)),sen:avg(p=>p.sen/(p.dur/600)),first:avg(p=>{const o=p.wards.filter(w=>w[3]==="o")[0];return o?o[0]:600})}}
+function analyze(m){const me=m.players.find(p=>String(p.account_id)===String(S.steam));if(!me)return {err:"В этом матче не нашёл твой аккаунт."};
+  const rad=me.player_slot<128,team=m.players.filter(p=>(p.player_slot<128)===rad),foe=m.players.filter(p=>(p.player_slot<128)!==rad);
+  const won=rad===m.radiant_win,dur=m.duration,tens=dur/600,parsed=!!(m.version||me.obs_log);
+  const rank=team.slice().sort((a,b)=>b.net_worth-a.net_worth).indexOf(me)+1,sup=rank>=4;
+  const pos=sup?(me.lane_role===3?4:me.lane_role===1?5:(rank===4?4:5)):(me.lane_role||rank);
+  const npc=hNpc(me.hero_id),deaths=[];foe.forEach(p=>(p.kills_log||[]).forEach(k=>{if(k.key===npc)deaths.push(k.time)}));deaths.sort((a,b)=>a-b);
+  const teamK=team.reduce((a,p)=>a+p.kills,0),kp=teamK?(me.kills+me.assists)/teamK:0;
+  const obsL=(me.obs_log||[]).map(w=>[w.time,...(w.x!=null?[Math.round((w.x-64)/128*1000)/10,Math.round((100-(w.y-64)/128*100)*10)/10]:[50,50]),"o"]);
+  const senL=(me.sen_log||[]).map(w=>[w.time,...(w.x!=null?[Math.round((w.x-64)/128*1000)/10,Math.round((100-(w.y-64)/128*100)*10)/10]:[50,50]),"s"]);
+  const wards=[...obsL,...senL].sort((a,b)=>a[0]-b[0]);
+  const pur=me.purchase||{},plog=me.purchase_log||[],bootT=(plog.find(x=>/boots|arcane_boots|tranquil/.test(x.key))||{}).time;
+  const adv=(m.radiant_gold_adv||[]).map(v=>rad?v:-v);
+  const laneMine=team.filter(p=>p.lane_role===me.lane_role),opp={1:3,3:1,2:2}[me.lane_role],laneFoe=foe.filter(p=>p.lane_role===opp);
+  const g10=ps=>ps.reduce((a,p)=>a+((p.gold_t||[])[10]||0),0),laneDiff=laneMine.length&&laneFoe.length&&me.gold_t?g10(laneMine)-g10(laneFoe):null;
+  const B=proBase(),C=[];const add=(sev,t,txt,fix)=>C.push({sev,t,txt,fix});
+  const early=deaths.filter(t=>t<600).length;
+  if(early>=2)add("bad",`${early} смерти до 10 минуты`,`Ранние смерти отдают врагу опыт и золото и выключают тебя из ротаций.`,`Стой на линии так, чтобы между тобой и врагом были крипы, и не заходи в туман без вижна.`);
+  const dead=me.life_state_dead||0;if(dead/dur>.15)add("bad",`Мёртв ${Math.round(dead/dur*100)}% игры (${fmtT(dead)})`,`Всё это время у команды не было твоего вижна и контроля.`,`Перед каждым шагом в туман смотри миникарту: если 2+ врага не видны — отходи.`);
+  else if(deaths.length/tens>2.5)add("warn",`${deaths.length} смертей — много для ${fmtT(dur)}`,`Чаще чем раз в 4 минуты.`,`После каждой смерти задай себе вопрос «что я не видел?» и запиши ответ в дневник.`);
+  if(sup){if(kp<.5)add("bad",`Участие в убийствах ${Math.round(kp*100)}%`,`4-ка должна быть почти в каждой драке: у про-игроков обычно 60–75%.`,`Держи ТП и иди к команде, когда видишь начало драки на карте.`);
+    else if(kp>=.65)add("good",`Участие в убийствах ${Math.round(kp*100)}%`,`Ты был в большинстве драк — так и надо.`,"");}
+  if(sup&&parsed){const o10=me.obs_placed/tens,s10=me.sen_placed/tens;
+    if(o10<B.obs*.6)add("bad",`Мало обсерверов: ${me.obs_placed} за игру`,`Это ${o10.toFixed(1)} за 10 минут, у про-4к около ${B.obs.toFixed(1)}.`,`Покупай обсервер каждый раз, когда он есть в лавке, и ставь под план команды.`);
+    else if(o10>=B.obs*.9)add("good",`Обсерверов достаточно: ${me.obs_placed}`,`На уровне про-игроков.`,"");
+    if(s10<B.sen*.5)add("warn",`Мало сентри: ${me.sen_placed}`,`У про-4к около ${B.sen.toFixed(1)} за 10 минут: они снимают вражеский вижн и блокируют лагеря.`,`Носи 1–2 сентри всегда, особенно перед смоком и Рошаном.`);
+    const fo=obsL[0];if(!fo||fo[0]>540)add("warn",fo?`Первый обсервер только на ${fmtT(fo[0])}`:`За игру ни одного обсервера`,`Про-4ки ставят первый обсервер в среднем к ${fmtT(B.first)}.`,`Ставь вард под линию и реку в первые 5 минут — это защита от ротаций.`);
+    if(me.observer_kills===0&&me.sen_placed>=3)add("warn","Ни одного снятого обсервера врага",`Сентри стояли, но вражеских вардов не нашли — значит, ставишь их не там, где враг держит вижн.`,`Ставь сентри на высоких точках и входах в свой лес — там чаще всего вражеские варды.`);
+    else if((me.observer_kills||0)>=4)add("good",`Снял ${me.observer_kills} вардов врага`,`Отличная работа с вижном.`,"");}
+  if(sup&&dur>1500&&(me.camps_stacked||0)===0)add("warn","Ни одного стака",`Стак на xx:53–xx:55 — бесплатное золото для керри и мидера.`,`Сделай минимум 2 стака до 10-й минуты.`);
+  if(sup&&(pur.smoke_of_deceit||0)===0&&dur>1200)add("warn","Ни одного смока",`Смок — главный инструмент 4-ки для ганков в мидгейме.`,`Покупай смок после 10 минуты и предлагай команде ганк.`);
+  const tp=pur.tpscroll||0;if(tp<dur/480)add("warn",`Мало ТП: ${tp} за игру`,`Без ТП не успеваешь на драки и защиту вышек.`,`Всегда держи ТП в слоте — это 1 кнопка, которая спасает игры.`);
+  if(sup&&bootT&&bootT>480)add("warn",`Ботинки только на ${fmtT(bootT)}`,`4-ке нужна скорость для ротаций с первых минут.`,`Собирай ботинки до 5–6 минуты.`);
+  if(laneDiff!=null){if(laneDiff<-1500)add("bad",`Линия проиграна: −${Math.round(-laneDiff)} золота к 10 минуте`,`Твоя линия против их линии по сумме золота героев.`,`Харась вражеского керри, когда он добивает крипа, и блокируй их пулл сентри.`);
+    else if(laneDiff>1500)add("good",`Линия выиграна: +${Math.round(laneDiff)} золота к 10 минуте`,`Хорошая работа на линии.`,"");}
+  const bm=me.benchmarks||{};const lowB=Object.entries({gold_per_min:"золото в минуту",xp_per_min:"опыт в минуту",hero_damage_per_min:"урон по героям",hero_healing_per_min:"лечение"}).filter(([k])=>bm[k]&&bm[k].pct!=null).map(([k,n])=>[n,Math.round(bm[k].pct*100)]);
+  const order={bad:0,warn:1,good:2};C.sort((a,b)=>order[a.sev]-order[b.sev]);
+  const score=Math.max(10,Math.min(100,96-C.filter(c=>c.sev==="bad").length*12-C.filter(c=>c.sev==="warn").length*5+C.filter(c=>c.sev==="good").length*4));
+  return {me,rad,won,dur,pos,sup,deaths,kp,wards,adv,checks:C,score,parsed,bench:lowB,hero:hName(me.hero_id),team,foe}}
+function renderAnalysis(){const m=MY.match,box=$("#myAn");if(!m||!box)return;const A=analyze(m);
+  if(A.err){box.innerHTML=`<div class="fb bad">${esc(A.err)}</div>`;return}
+  const ph={all:[0,1e9],e:[0,600],m:[600,1200],l:[1200,2100],x:[2100,1e9]}[MY.wPh];
+  const wp=A.wards.filter(w=>w[0]>=ph[0]&&w[0]<ph[1]);const mineMap=wp.map(([t,x,y,k])=>`<g>${wardIcon(x,y,k,true)}<text x="${x+3.4}" y="${y-2.4}" font-size="3" font-weight="800" fill="#fff" stroke="#000" stroke-width=".55" paint-order="stroke">${fmtT(t)}</text></g>`).join("");
+  const proC=clusters(DD.wards.spots.map(s=>A.rad?s:[s[0],100-s[1],100-s[2],s[3],s[4],s[5]])).map(c=>`<circle cx="${c.x}" cy="${c.y}" r="5.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5" stroke-dasharray="1.4 1"/>`).join("");
+  const W=640,H=170,adv=A.adv,mx=Math.max(1000,...adv.map(Math.abs)),X=i=>i/(Math.max(1,adv.length-1))*W,Y=v=>H/2-v/mx*(H/2-12);
+  const path=adv.length?adv.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join(" "):"";
+  const dm=A.deaths.map(t=>{const x=t/60/(Math.max(1,adv.length-1))*W;return `<line x1="${x}" x2="${x}" y1="6" y2="${H-6}" stroke="#ff5f57" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="10" r="4" fill="#ff5f57"/>`}).join("");
+  box.innerHTML=`<div class="anhead ${A.won?"w":"l"}"><div><span class="pill">${A.won?"Победа":"Поражение"} · ${fmtT(A.dur)} · позиция ${A.pos}${A.sup?" (саппорт)":""}</span><h2 class="proname">${esc(A.hero)}</h2><p class="muted" style="margin:4px 0 0">${A.me.kills}/${A.me.deaths}/${A.me.assists} · участие ${Math.round(A.kp*100)}% · обсерверов ${A.me.obs_placed??"—"} · сентри ${A.me.sen_placed??"—"}</p></div>
+   <div class="scorering">${ringSvg(110,10,A.score/100,"grad","#3a1f25")}<div class="c"><b>${A.score}</b><span>оценка</span></div></div></div>
+   ${A.parsed?"":`<div class="fb info" style="margin-top:12px">Запись этого матча ещё не разобрана OpenDota: без неё не видно вардов, смертей по минутам и покупок. <button class="btn go sm" id="reqParse">Запросить разбор</button></div>`}
+   <h3 style="margin:18px 0 8px">Что исправить</h3><div class="checks">${A.checks.length?A.checks.map(c=>`<div class="chk ${c.sev}"><span class="cdot"></span><div><b>${esc(c.t)}</b><p>${esc(c.txt)}</p>${c.fix?`<p class="fix">→ ${esc(c.fix)}</p>`:""}</div></div>`).join(""):`<p class="muted">Явных ошибок не нашёл. Хорошая игра!</p>`}</div>
+   ${A.bench.length?`<div class="bench">${A.bench.map(([n,p])=>`<div><span>${esc(n)}</span><b class="${p<25?"down":p>65?"up":""}">${p}%</b><small>лучше, чем у ${p}% игроков на этом герое</small></div>`).join("")}</div>`:""}
+   ${adv.length?`<h3 style="margin:18px 0 8px">Преимущество команды по золоту и твои смерти</h3><div class="advbox"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="advsvg" role="img" aria-label="График преимущества"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--line)"/><path d="${path} L${W} ${H/2} L0 ${H/2}Z" fill="url(#advg)" opacity=".35"/><defs><linearGradient id="advg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6a0"/><stop offset=".5" stop-color="#8fd6a0" stop-opacity="0"/><stop offset=".5" stop-color="#ff5f57" stop-opacity="0"/><stop offset="1" stop-color="#ff5f57"/></linearGradient></defs><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2"/>${dm}</svg><div class="advlbl"><span>0:00</span><span>красные линии — твои смерти</span><span>${fmtT(A.dur)}</span></div></div>`:""}
+   ${A.wards.length?`<h3 style="margin:18px 0 8px">Твои варды</h3><div class="mapmode"><div class="mapstage">${mapBox(proC+mineMap,"","Твои варды")}</div><div class="mside"><div class="seg" id="myPh">${[["all","Вся игра"],["e","0–10"],["m","10–20"],["l","20–35"],["x","35+"]].map(([k,n])=>`<button data-k="${k}" aria-pressed="${MY.wPh===k}">${n}</button>`).join("")}</div>
+     <p class="note" style="margin-top:10px">Жёлтые — обсерверы, синие — сентри, с минутой установки. Белые пунктирные круги — частые места про-4к на этом патче.</p>
+     <div class="wlist">${wp.map(([t,x,y,k])=>`<div><span class="sn ${k}">${k==="o"?"О":"С"}</span><b>${fmtT(t)}</b><span>${esc(placeTxt(A.rad?x:100-x,A.rad?y:100-y))}</span></div>`).join("")}</div></div></div>`:""}
+   <div class="row" style="margin-top:16px"><button class="btn go" id="myTodo">Добавить исправления в задачи на завтра</button><button class="btn ghost" id="myDiary">Записать в дневник</button><button class="btn ghost" id="myCopy">Скопировать разбор для Claude</button><a class="btn ghost" href="https://www.opendota.com/matches/${m.match_id}">Открыть в OpenDota</a></div>`;
+  const rp=$("#reqParse");if(rp)rp.onclick=()=>requestParse(m.match_id);
+  const ph2=$("#myPh");if(ph2)ph2.onclick=e=>{const b=e.target.closest("button");if(b){MY.wPh=b.dataset.k;renderAnalysis()}};
+  $("#myTodo").onclick=()=>{const fx=A.checks.filter(c=>c.fix).slice(0,3);if(!fx.length){toast("Исправлять нечего");return}fx.forEach(c=>addTodo("Дота: "+c.fix,addDays(TODAY(),1)));toast(`<b>+${fx.length}</b> задачи на завтра`)};
+  $("#myDiary").onclick=()=>{S.matches.push({id:Date.now(),day:TODAY(),role:A.pos===1?1:4,w:A.won,d:25,hero:A.hero,tags:[],note:A.checks.filter(c=>c.sev!=="good").slice(0,3).map(c=>c.t).join("; ").slice(0,400)});day().dota++;gain("dota",15);save();toast("<b>Записано</b> в дневник")};
+  $("#myCopy").onclick=async()=>{const txt=`Разбери мою игру в Dota 2. Я играю на ~4300 MMR, позиция ${A.pos}.\nГерой: ${A.hero}, ${A.won?"победа":"поражение"}, ${fmtT(A.dur)}, KDA ${A.me.kills}/${A.me.deaths}/${A.me.assists}, участие в убийствах ${Math.round(A.kp*100)}%.\nОбсерверы: ${A.me.obs_placed}, сентри: ${A.me.sen_placed}, стаки: ${A.me.camps_stacked||0}, смоки: ${(A.me.purchase||{}).smoke_of_deceit||0}, ТП: ${(A.me.purchase||{}).tpscroll||0}.\nСмерти на минутах: ${A.deaths.map(fmtT).join(", ")||"нет"}.\nВарды: ${A.wards.map(([t,x,y,k])=>`${fmtT(t)} ${k==="o"?"обс":"сен"} — ${placeTxt(A.rad?x:100-x,A.rad?y:100-y)}`).join("; ")||"нет данных"}.\nЧто нашёл анализатор: ${A.checks.map(c=>c.t).join("; ")}.\nМатч: https://www.opendota.com/matches/${m.match_id}\nЧто мне делать по-другому?`;
+    try{await navigator.clipboard.writeText(txt);toast("<b>Скопировано</b> вставь в чат с Claude")}catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="width:100%;min-height:140px;margin-top:10px";$("#myAn").appendChild(ta);ta.select();toast("Выдели текст и скопируй")}}}
 
 /* ---------- Telegram Mini App ---------- */
 (()=>{const T=window.Telegram&&Telegram.WebApp;if(!T||!T.initData)return;const CS=T.CloudStorage;

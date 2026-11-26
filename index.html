@@ -343,6 +343,20 @@ summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;font-famil
 .calr{display:grid;gap:8px;margin:12px 0 6px}.calr label{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;font-weight:500;margin:0}
 .calr input{min-height:0;padding:0;accent-color:#ff7a5c}
 .wlist{display:grid;gap:4px;margin:4px 0 10px;max-height:210px;overflow:auto}.wlist div{display:flex;gap:8px;align-items:center;font-size:13px}.wlist b{min-width:40px}
+
+.minesetup p{max-width:62ch}.howto{margin-top:14px;padding:14px;border-radius:14px;background:var(--panel2);font-size:14px;line-height:1.6}
+.myprof{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.myprof img{border-radius:12px}.myprof b{display:block}.myprof span{font-size:13px;color:var(--mute)}.myprof div{flex:1;min-width:140px}
+.mylist{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.mym{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;min-width:210px;flex:none;color:var(--ink);border-left-width:5px}
+.mym.w{border-left-color:var(--ok)}.mym.l{border-left-color:var(--bad)}.mym.on{background:var(--gradSoft);border-color:var(--acc)}
+.mym b{display:block;font-size:14px}.mym small{display:block;font-size:12px;color:var(--mute)}
+.anhead{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:18px;border-radius:18px;background:var(--gradSoft)}
+.scorering{position:relative;display:grid;place-items:center}.scorering .c{position:absolute;text-align:center;line-height:1}.scorering b{font-family:Unbounded,sans-serif;font-size:30px;display:block}.scorering span{font-size:11px;color:var(--mute)}
+.checks{display:grid;gap:8px}.chk{display:flex;gap:12px;padding:12px 14px;border-radius:14px;background:var(--panel2)}
+.chk b{display:block}.chk p{margin:4px 0 0;font-size:14px;color:var(--mute)}.chk .fix{color:var(--ink);font-weight:500}
+.cdot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:5px}.chk.bad .cdot{background:var(--bad)}.chk.warn .cdot{background:var(--part)}.chk.good .cdot{background:var(--ok)}
+.bench{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}.bench div{background:var(--panel2);border-radius:12px;padding:10px 12px}.bench span{display:block;font-size:12px;color:var(--mute)}.bench b{font-family:Unbounded,sans-serif;font-size:20px}.bench b.up{color:var(--ok)}.bench b.down{color:var(--bad)}.bench small{display:block;font-size:11px;color:var(--mute)}
+.advbox{background:var(--panel2);border-radius:14px;padding:10px}.advsvg{width:100%;height:170px;display:block}.advlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .tabbar{display:none}
 #install{display:none}
 @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr)}.ring.big{justify-self:center}}
@@ -455,7 +469,8 @@ html[data-lock] .app,html[data-lock] .tabbar,html[data-lock] .chat{display:none!
   <div class="row between" style="align-items:flex-end"><h1>Дота</h1><span class="pill upd" id="dUpd"></span></div>
   <p class="sub">Мета 4-й позиции, разборы свежих про-матчей с вардами по минутам и твой дневник. Данные сами обновляются каждый день.</p>
   <div class="seg" id="dsubSeg" style="margin-bottom:16px"></div>
-  <div id="d_meta" class="card"></div>
+  <div id="d_mine" class="card"></div>
+  <div id="d_meta" class="card" hidden></div>
   <div id="d_pro" class="card" hidden></div>
   <div id="d_wards" class="card" hidden></div>
   <div id="d_diary" hidden>
