@@ -239,13 +239,13 @@ $("#taskList").addEventListener("submit",e=>{e.preventDefault();const f=e.target
 $("#autoBox").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;if(a.dataset.t)S.pathSel=a.dataset.t;if(a.dataset.s)S.skill=a.dataset.s;save()});
 
 /* ---------- навыки ---------- */
-const MODES={chess:[["endless","Задачи по сложности"],["classic","Классика матов"]],dota:[["lasthit","Ласт-хит"],["wards","Варды"],["read","Чтение карты"]]};
+const MODES={chess:[["endless","Задачи"],["gambits","Гамбиты и ловушки"],["endgame","Эндшпиль"],["cpu","Партия с компьютером"],["coords","Координаты"],["classic","Классика матов"]],dota:[["lasthit","Ласт-хит"],["wards","Варды"],["read","Чтение карты"]]};
 let run={streak:0};
 function renderSkills(){$("#skillpick").innerHTML=Object.entries(SK).map(([k,s])=>{const p=prog(S.xp[k]);return `<button class="sp" style="--c:var(${s.c})" data-k="${k}" aria-pressed="${S.skill===k}"><span class="lvbadge" style="background:${s.hex}">${p.l}</span><span style="flex:1"><b>${s.n}</b><span>${rank(p.l)} · ${p.cur}/${p.need} XP</span><span class="bar" style="display:block;margin-top:6px;height:6px"><b style="width:${p.p*100}%"></b></span></span></button>`}).join("");
   const k=S.skill,box=$("#skillBox");box.style.setProperty("--c",`var(${SK[k].c})`);run={streak:0};
   box.innerHTML=`<div class="trainhead"><div class="seg" id="modeSeg">${MODES[k].map(([m,n])=>`<button data-m="${m}" aria-pressed="${S.mode[k]===m}">${n}</button>`).join("")}</div><span class="streak" id="streak"></span></div><div id="trainer"></div>`;
   $("#modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode[k]=b.dataset.m;save();renderSkills()};
-  stopLH();({endless:trChess,classic:trClassic,lasthit:trLastHit,wards:trWards,read:trRead})[S.mode[k]]($("#trainer"))}
+  stopLH();({endless:trChess,classic:trClassic,gambits:trGambits,endgame:trEndgame,cpu:trCpu,coords:trCoords,lasthit:trLastHit,wards:trWards,read:trRead})[S.mode[k]]($("#trainer"))}
 $("#skillpick").addEventListener("click",e=>{const b=e.target.closest(".sp");if(!b)return;S.skill=b.dataset.k;save();stopLH();renderSkills()});
 function setStreak(ok){run.streak=ok?run.streak+1:0;const s=$("#streak");if(s)s.textContent=run.streak>1?`серия ${run.streak}`:""}
 
@@ -587,6 +587,137 @@ renderTags();renderSide();route();
   if(desk.app?.dock){const cv=document.createElement("canvas");cv.width=cv.height=256;const x=cv.getContext("2d");const gr=x.createLinearGradient(0,0,256,256);gr.addColorStop(0,"#ffc061");gr.addColorStop(.5,"#ff7a5c");gr.addColorStop(1,"#e0457b");x.fillStyle=gr;x.beginPath();x.roundRect(0,0,256,256,64);x.fill();x.fillStyle="#fff";x.beginPath();x.moveTo(128,50);x.lineTo(196,128);x.lineTo(158,128);x.lineTo(158,200);x.lineTo(98,200);x.lineTo(98,128);x.lineTo(60,128);x.closePath();x.fill();desk.app.dock.setIcon(cv.toDataURL("image/png")).catch(()=>{})}
   if(!desk.fs&&(await desk.install?.state())==="available"){const b=$("#install");b.style.display="inline-flex";b.onclick=()=>desk.install.request().then(r=>{if(r==="installed")b.style.display="none"}).catch(()=>{})}}catch(e){}})();
 
+
+/* ---------- Шахматы: гамбиты, эндшпиль, партия с компьютером, координаты ---------- */
+/* доска на правилах chess.js */
+function cBoard(root,o){let sel=null,hint=null;
+  function draw(){const g=o.game(),B=g.board(),flip=o.orient()==="b",last=o.last?o.last():null,turn=g.turn(),dests=sel?g.moves({square:sel,verbose:true}):[];let h="";
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rr=flip?7-r:r,cc=flip?7-c:c,sq="abcdefgh"[cc]+(8-rr),p=B[rr][cc],light=(rr+cc)%2===0;
+      const d=dests.find(m=>m.to===sq),chk=p&&p.type==="k"&&p.color===turn&&g.in_check();
+      const cls=["sq",light?"l":"d",sel===sq?"sel":"",last&&(last.from===sq||last.to===sq)?"last":"",d?(p?"cap":"dot"):"",chk?"chk":"",hint&&(hint[0]===sq||hint[1]===sq)?"hint":""].join(" ");
+      const lab=(c===0?`<span class="co" style="top:1px;bottom:auto">${sq[1]}</span>`:"")+(r===7?`<span class="co" style="left:auto;right:3px">${sq[0]}</span>`:"");
+      h+=`<button class="${cls}" data-s="${sq}" aria-label="${sq}${p?" "+(p.color==="w"?"белая ":"чёрная ")+p.type:""}">${p?`<span class="${p.color==="w"?"pw":"pb"}">${GL[p.type]}</span>`:""}${lab}</button>`}
+    root.innerHTML=h}
+  root.onclick=e=>{const b=e.target.closest(".sq");if(!b)return;const sq=b.dataset.s,g=o.game();if(o.can&&!o.can()){return}
+    if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){const from=sel;sel=null;hint=null;o.move({from,to:sq,promotion:"q"});return}}
+    const p=g.get(sq);sel=p&&p.color===g.turn()&&(!o.side||o.side()===p.color)?sq:null;draw()};
+  return {draw,clear(){sel=null;hint=null},hint(h){hint=h;draw()}}}
+function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+
+/* движок Stockfish в отдельном потоке */
+let SFW=null,SFready=null,sfChain=Promise.resolve();
+function sfInit(){if(SFready)return SFready;SFready=new Promise((res,rej)=>{try{SFW=new Worker("vendor/stockfish.js");let ok=false;
+  SFW.onmessage=e=>{const l=String(e.data);if(l==="readyok"&&!ok){ok=true;res()}};SFW.onerror=()=>rej(new Error("engine"));SFW.postMessage("uci");SFW.postMessage("isready");setTimeout(()=>{if(!ok)rej(new Error("timeout"))},15000)}catch(e){rej(e)}});return SFready}
+function sfBest(fen,{depth=10,ms=400,skill=20}={}){const job=()=>sfInit().then(()=>new Promise(res=>{const on=e=>{const l=String(e.data);if(l.startsWith("bestmove")){SFW.removeEventListener("message",on);res(l.split(" ")[1])}};
+  SFW.addEventListener("message",on);SFW.postMessage("setoption name Skill Level value "+skill);SFW.postMessage("position fen "+fen);SFW.postMessage(`go depth ${depth} movetime ${ms}`)}));
+  const p=sfChain.then(job,job);sfChain=p.catch(()=>{});return p}
+const uciMove=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+
+/* ===== Гамбиты и ловушки ===== */
+let GB=null;
+function trGambits(el){if(!S.gb)S.gb={};
+  if(!GB){el.innerHTML=`<p class="muted" style="margin:0 0 12px">Выбери дебют: сначала изучи ходы с объяснениями, потом сыграй линию сам. Три чистых прохода без ошибок — дебют выучен.</p>
+    <div class="gblist">${GAMBITS.map(g=>{const n=(S.gb[g.id]||{}).n||0;return `<button class="gbcard" data-id="${g.id}"><div class="row between"><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"за белых":"за чёрных"}</span><span class="note">${esc(g.lvl)}</span></div>
+      <b>${esc(g.n)}</b><p>${esc(g.idea)}</p><div class="gbdots">${[0,1,2].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}<span class="note">${n>=3?"выучен":n?"в процессе":"новый"}</span></div></button>`}).join("")}</div>`;
+    el.querySelectorAll(".gbcard").forEach(b=>b.onclick=()=>{GB={id:b.dataset.id,ply:0,mode:"learn"};trGambits(el)});return}
+  const g=GAMBITS.find(x=>x.id===GB.id),N=g.moves.length;
+  const game=new Chess();const lim=GB.mode==="learn"?GB.ply:GB.tp||0;for(let i=0;i<lim;i++)game.move(g.moves[i].san);
+  const lastMv=lim?{from:g.moves[lim-1].uci.slice(0,2),to:g.moves[lim-1].uci.slice(2,4)}:null;
+  const moveNo=i=>(i%2===0?(i/2+1)+". ":"");
+  el.innerHTML=`<div class="row between" style="margin-bottom:12px"><button class="btn ghost sm" id="gbBack">← Все дебюты</button><div class="seg" id="gbMode"><button data-m="learn" aria-pressed="${GB.mode==="learn"}">Изучить</button><button data-m="train" aria-pressed="${GB.mode==="train"}">Сыграть самому</button></div></div>
+   <div class="cols bcols"><div class="boardwrap"><div class="board" id="gbBoard" aria-label="Доска дебюта"></div>
+    ${GB.mode==="learn"?`<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" data-n="0" aria-label="В начало">⏮</button><button class="btn ghost sm" data-n="-1" aria-label="Назад">◀</button><span class="note" style="min-width:70px;text-align:center">${GB.ply} / ${N}</span><button class="btn go sm" data-n="1" aria-label="Вперёд">▶</button><button class="btn ghost sm" data-n="${N}" aria-label="В конец">⏭</button></div>`:""}</div>
+   <div><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"Ты играешь белыми":"Ты играешь чёрными"}</span><h2 style="margin:10px 0 6px;font-size:24px">${esc(g.n)}</h2><p class="muted" style="margin:0 0 12px">${esc(g.idea)}</p>
+    ${GB.mode==="learn"?`<div class="gbnote">${GB.ply?`<b>${moveNo(GB.ply-1)}${GB.ply%2===0?"… ":""}${esc(g.moves[GB.ply-1].san)}</b> ${esc(g.moves[GB.ply-1].note||"Обычный ход по линии.")}`:"Нажми ▶, чтобы пройти дебют ход за ходом."}</div>
+      <div class="mvlist">${g.moves.map((m,i)=>`${i%2===0?`<span class="mvn">${i/2+1}.</span>`:""}<button class="mv ${i===GB.ply-1?"on":""} ${m.note?"nt":""}" data-p="${i+1}">${esc(m.san)}</button>`).join("")}</div>
+      <h3 style="margin:14px 0 6px">План после дебюта</h3><ul class="mnotes">${g.plan.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`
+     :`<p class="msg" id="gbMsg" aria-live="polite">${GB.tp>=N?"Линия пройдена!":"Твой ход: играй по линии дебюта."}</p><p class="note">Ошибок: <b id="gbErr">${GB.err||0}</b> · ход ${Math.min(GB.tp||0,N)} из ${N}</p>
+      <div class="row"><button class="btn ghost sm" id="gbHint">Подсказка</button><button class="btn ghost sm" id="gbRestart">Заново</button></div>
+      ${GB.tp>=N?`<div class="fb ${GB.err?"info":"good"}" style="margin-top:12px">${GB.err?`Пройдено с ошибками: ${GB.err}. Для зачёта нужен проход без ошибок.`:"Чистый проход! +1 к изучению дебюта."}</div>`:""}`}</div></div>`;
+  $("#gbBack").onclick=()=>{GB=null;trGambits(el)};
+  $("#gbMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;GB={id:GB.id,ply:0,mode:b.dataset.m,tp:0,err:0};trGambits(el);if(GB.mode==="train")gbAuto(el,g)};
+  const bd=cBoard($("#gbBoard"),{game:()=>game,orient:()=>g.side,last:()=>lastMv,side:()=>g.side,can:()=>GB.mode==="train"&&(GB.tp||0)<N&&game.turn()===g.side,
+    move:mv=>{const exp=g.moves[GB.tp];if(mv.from+mv.to===exp.uci.slice(0,4)){GB.tp++;GB.miss=0;trGambits(el);gbAuto(el,g)}else{GB.err=(GB.err||0)+1;GB.miss=(GB.miss||0)+1;$("#gbErr").textContent=GB.err;
+      $("#gbMsg").textContent=GB.miss>=2?`В этой линии играют ${exp.san}.`:"Не тот ход. Вспомни идею дебюта.";$("#gbMsg").className="msg bad";shake($("#gbBoard"));bd.clear();bd.draw()}}});
+  bd.draw();
+  el.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;GB.ply=n===1?Math.min(N,GB.ply+1):n===-1?Math.max(0,GB.ply-1):n;trGambits(el)});
+  el.querySelectorAll(".mv").forEach(b=>b.onclick=()=>{GB.ply=+b.dataset.p;trGambits(el)});
+  const h=$("#gbHint");if(h)h.onclick=()=>{const e=g.moves[GB.tp];if(e){bd.hint([e.uci.slice(0,2)]);GB.err=(GB.err||0)+1;$("#gbErr").textContent=GB.err}};
+  const rs=$("#gbRestart");if(rs)rs.onclick=()=>{GB.tp=0;GB.err=0;trGambits(el);gbAuto(el,g)}}
+function gbAuto(el,g){if(!GB||GB.mode!=="train")return;const N=g.moves.length;
+  if(GB.tp>=N){if(!GB.done){GB.done=true;const p=S.gb[g.id]||(S.gb[g.id]={n:0});if(!GB.err){p.n=Math.min(3,p.n+1);gain("chess",15)}else gain("chess",5);p.last=TODAY();save();trGambits(el)}return}
+  const turn=GB.tp%2===0?"w":"b";if(turn!==g.side){setTimeout(()=>{if(!GB||GB.mode!=="train")return;GB.tp++;trGambits(el);gbAuto(el,g)},450)}}
+
+/* ===== Эндшпиль против компьютера ===== */
+let EG=null;
+function trEndgame(el){if(!S.eg)S.eg={};
+  if(!EG){el.innerHTML=`<p class="muted" style="margin:0 0 12px">Базовые окончания, которые надо уметь доводить до победы. Компьютер защищается лучшими ходами.</p><div class="gblist">${ENDGAMES.map(e=>{const d=S.eg[e.id];return `<button class="gbcard" data-id="${e.id}"><b>${esc(e.n)}</b><p>${e.goal==="mate"?`Поставь мат за ${e.limit} ходов.`:`Проведи пешку в ферзи за ${e.limit} ходов.`}</p><div class="gbdots"><span class="note">${d?`лучший результат: ${d} ход.`:"ещё не пройдено"}</span></div></button>`}).join("")}</div>`;
+    el.querySelectorAll(".gbcard").forEach(b=>b.onclick=()=>{const e=ENDGAMES.find(x=>x.id===b.dataset.id);EG={e,game:new Chess(e.fen),last:null,n:0,over:""};trEndgame(el)});return}
+  const e=EG.e,g=EG.game;
+  el.innerHTML=`<div class="row between" style="margin-bottom:12px"><button class="btn ghost sm" id="egBack">← Все окончания</button><span class="note">Ход ${EG.n} из ${e.limit}</span></div>
+   <div class="cols bcols"><div class="boardwrap"><div class="board" id="egBoard" aria-label="Доска эндшпиля"></div></div>
+   <div><h2 style="font-size:24px;margin-bottom:8px">${esc(e.n)}</h2><div class="theory small">${esc(e.tip)}</div><p class="msg ${EG.over==="win"?"good":EG.over?"bad":""}" id="egMsg" aria-live="polite">${EG.msg||"Твой ход белыми."}</p>
+    <div class="row"><button class="btn ghost sm" id="egHint" ${EG.over?"disabled":""}>Подсказка движка</button><button class="btn go sm" id="egRe">Заново</button></div></div></div>`;
+  $("#egBack").onclick=()=>{EG=null;trEndgame(el)};$("#egRe").onclick=()=>{EG={e,game:new Chess(e.fen),last:null,n:0,over:""};trEndgame(el)};
+  const bd=cBoard($("#egBoard"),{game:()=>g,orient:()=>"w",last:()=>EG.last,side:()=>"w",can:()=>!EG.over&&!EG.busy&&g.turn()==="w",move:async mv=>{const m=g.move(mv);if(!m)return;EG.last=m;EG.n++;
+    if(egCheck(m)){trEndgame(el);return}EG.busy=true;EG.msg="Компьютер думает…";trEndgame(el);
+    try{const u=await sfBest(g.fen(),{depth:12,ms:300});const r=g.move(uciMove(u));EG.last=r}catch(err){EG.msg="Движок не загрузился. Проверь интернет и открой заново.";EG.busy=false;trEndgame(el);return}
+    EG.busy=false;if(!egCheck(null)){EG.msg=EG.n>=e.limit?"":"Твой ход."}trEndgame(el)}});
+  bd.draw();
+  $("#egHint").onclick=async()=>{$("#egMsg").textContent="Считаю…";try{const u=await sfBest(g.fen(),{depth:16,ms:600});bd.hint([u.slice(0,2),u.slice(2,4)]);$("#egMsg").textContent="Подсвечен лучший ход."}catch(e){$("#egMsg").textContent="Движок недоступен."}}}
+function egCheck(m){const e=EG.e,g=EG.game;
+  if(e.goal==="promote"&&m&&m.flags.includes("p")){return egEnd("win",`Пешка стала ферзём за ${EG.n} ход.! Отлично.`)}
+  if(g.in_checkmate())return g.turn()==="b"?egEnd("win",`Мат за ${EG.n} ход.!`):egEnd("lose","Тебе поставили мат.");
+  if(g.in_stalemate())return egEnd("lose","Пат — это ничья. Оставляй королю клетку, пока не готов мат.");
+  if(g.in_draw()||g.insufficient_material())return egEnd("lose","Ничья: материала для мата не осталось.");
+  if(g.turn()==="w"&&EG.n>=e.limit)return egEnd("lose",`Не уложился в ${e.limit} ходов. Попробуй ещё раз по подсказке.`);
+  return false}
+function egEnd(r,msg){EG.over=r;EG.msg=msg;if(r==="win"){const id=EG.e.id;if(!S.eg[id]||EG.n<S.eg[id])S.eg[id]=EG.n;gain("chess",25);save()}return true}
+
+/* ===== Партия с компьютером ===== */
+const CPU=[[0,1,60],[2,2,100],[4,3,150],[6,5,250],[9,7,400],[12,9,600],[16,11,800],[20,14,1200]];
+let CG=null;
+function trCpu(el){if(!S.cpu)S.cpu={lvl:2,stats:{}};
+  if(!CG&&S.cpu.fen){try{CG={game:new Chess(S.cpu.fen),me:S.cpu.me||"w",last:null,over:""}}catch(e){}}
+  if(!CG){el.innerHTML=`<p class="muted" style="margin:0 0 12px">Сыграй партию с компьютером. Начни с уровня 1–3 и поднимайся, когда начнёшь выигрывать.</p>
+    <h3 style="margin-bottom:8px">Уровень</h3><div class="seg" id="cpLvl">${CPU.map((_,i)=>`<button data-l="${i+1}" aria-pressed="${S.cpu.lvl===i+1}">${i+1}</button>`).join("")}</div>
+    <h3 style="margin:14px 0 8px">Цвет</h3><div class="seg" id="cpCol"><button data-c="w" aria-pressed="true">Белые</button><button data-c="b" aria-pressed="false">Чёрные</button><button data-c="r" aria-pressed="false">Случайно</button></div>
+    <button class="btn go" id="cpGo" style="margin-top:16px">Начать партию</button>
+    <div class="cpstats">${CPU.map((_,i)=>{const s=S.cpu.stats[i+1];return s?`<span>Ур. ${i+1}: ${s.w}–${s.d}–${s.l}</span>`:""}).join("")}</div>`;
+    let col="w";$("#cpLvl").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.cpu.lvl=+b.dataset.l;save();trCpu(el)};
+    $("#cpCol").onclick=e=>{const b=e.target.closest("button");if(!b)return;col=b.dataset.c;$$("#cpCol button").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+    $("#cpGo").onclick=()=>{const me=col==="r"?(Math.random()<.5?"w":"b"):col;CG={game:new Chess(),me,last:null,over:""};cpSave();trCpu(el);if(me==="b")cpReply(el)};return}
+  const g=CG.game,hist=g.history();
+  el.innerHTML=`<div class="row between" style="margin-bottom:12px"><span class="pill">Уровень ${S.cpu.lvl} · ты ${CG.me==="w"?"белыми":"чёрными"}</span><div class="row"><button class="btn ghost sm" id="cpUndo" ${CG.over||hist.length<2?"disabled":""}>Вернуть ход</button><button class="btn ghost sm" id="cpHint" ${CG.over?"disabled":""}>Подсказка</button><button class="btn ghost sm" id="cpEnd">${CG.over?"Новая партия":"Сдаться"}</button></div></div>
+   <div class="cols bcols"><div class="boardwrap"><div class="board" id="cpBoard" aria-label="Доска партии"></div></div>
+   <div><p class="msg ${CG.over==="win"?"good":CG.over==="lose"?"bad":""}" id="cpMsg" aria-live="polite">${CG.msg||(g.turn()===CG.me?"Твой ход.":"Компьютер думает…")}</p>
+    <div class="mvlist">${hist.map((m,i)=>`${i%2===0?`<span class="mvn">${i/2+1}.</span>`:""}<span class="mv ${i===hist.length-1?"on":""}">${esc(m)}</span>`).join("")||`<span class="note">Ходов пока нет.</span>`}</div></div></div>`;
+  const bd=cBoard($("#cpBoard"),{game:()=>g,orient:()=>CG.me,last:()=>CG.last,side:()=>CG.me,can:()=>!CG.over&&!CG.busy&&g.turn()===CG.me,move:mv=>{const m=g.move(mv);if(!m)return;CG.last=m;cpSave();if(!cpOver(el))cpReply(el);else trCpu(el)}});
+  bd.draw();
+  $("#cpUndo").onclick=()=>{g.undo();g.undo();CG.last=null;CG.msg="";cpSave();trCpu(el)};
+  $("#cpHint").onclick=async()=>{$("#cpMsg").textContent="Считаю…";try{const u=await sfBest(g.fen(),{depth:14,ms:600});bd.hint([u.slice(0,2),u.slice(2,4)]);$("#cpMsg").textContent="Подсвечен сильный ход."}catch(e){$("#cpMsg").textContent="Движок недоступен."}};
+  $("#cpEnd").onclick=()=>{if(!CG.over){cpResult("lose","Ты сдался.")}CG=null;S.cpu.fen="";save();trCpu(el)}}
+async function cpReply(el){if(!CG||CG.over)return;CG.busy=true;CG.msg="";trCpu(el);const [sk,dp,ms]=CPU[S.cpu.lvl-1];
+  try{const u=await sfBest(CG.game.fen(),{depth:dp,ms,skill:sk});if(!CG)return;const m=CG.game.move(uciMove(u));CG.last=m}catch(e){if(CG)CG.msg="Движок не загрузился. Проверь интернет.";}
+  if(!CG)return;CG.busy=false;cpSave();cpOver(el);if(S.skill==="chess"&&S.mode.chess==="cpu")trCpu(el)}
+function cpOver(el){const g=CG.game;if(g.in_checkmate())return cpResult(g.turn()===CG.me?"lose":"win",g.turn()===CG.me?"Мат. Компьютер выиграл.":"Мат! Ты выиграл.");
+  if(g.in_draw()||g.in_stalemate()||g.in_threefold_repetition()||g.insufficient_material())return cpResult("draw","Ничья.");return false}
+function cpResult(r,msg){CG.over=r;CG.msg=msg;const st=S.cpu.stats[S.cpu.lvl]||(S.cpu.stats[S.cpu.lvl]={w:0,d:0,l:0});st[r==="win"?"w":r==="draw"?"d":"l"]++;S.cpu.fen="";
+  if(r==="win")gain("chess",20+S.cpu.lvl*5);else if(r==="draw")gain("chess",10);save();return true}
+function cpSave(){if(!CG)return;S.cpu.fen=CG.over?"":CG.game.fen();S.cpu.me=CG.me;save()}
+
+/* ===== Координаты ===== */
+let CO=null;
+function trCoords(el){if(!S.best.coords)S.best.coords=0;const or=S.coOr||"w";
+  el.innerHTML=`<div class="cols bcols"><div class="boardwrap"><div class="board coords" id="coBoard" aria-label="Пустая доска"></div></div>
+   <div><h2 style="font-size:24px">Видение доски</h2><p class="muted">За 30 секунд нажми как можно больше названных клеток. Это ускоряет счёт вариантов и чтение партий.</p>
+    <div class="cotarget" id="coT">${CO&&CO.t?CO.target:"—"}</div><div class="row" style="gap:18px;margin:6px 0 14px"><span class="stat" id="coS">${CO?CO.score:0}</span><span class="note">очков · рекорд <b>${S.best.coords}</b></span><span class="stat" id="coTm">${CO&&CO.t?CO.left:30}</span><span class="note">сек</span></div>
+    <div class="row"><button class="btn go" id="coGo">${CO&&CO.t?"Идёт…":"Старт"}</button><div class="seg" id="coOr"><button data-o="w" aria-pressed="${or==="w"}">Белыми</button><button data-o="b" aria-pressed="${or==="b"}">Чёрными</button></div></div></div></div>`;
+  const draw=(flash)=>{let h="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rr=or==="b"?7-r:r,cc=or==="b"?7-c:c,sq="abcdefgh"[cc]+(8-rr);h+=`<button class="sq ${(rr+cc)%2===0?"l":"d"} ${flash&&flash[0]===sq?flash[1]:""}" data-s="${sq}" aria-label="клетка"></button>`}$("#coBoard").innerHTML=h};draw();
+  const next=()=>{CO.target="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8));$("#coT").textContent=CO.target};
+  $("#coOr").onclick=e=>{const b=e.target.closest("button");if(!b||(CO&&CO.t))return;S.coOr=b.dataset.o;save();trCoords(el)};
+  $("#coGo").onclick=()=>{if(CO&&CO.t)return;CO={score:0,left:30,t:setInterval(()=>{CO.left--;const tm=$("#coTm");if(tm)tm.textContent=CO.left;if(CO.left<=0||!tm){clearInterval(CO.t);const sc=CO.score;CO={score:sc,t:0};if(sc>S.best.coords){S.best.coords=sc;toast(`<b>Рекорд!</b> ${sc}`)}if(sc)gain("chess",Math.round(sc/2));save();if(tm)trCoords(el)}},1000)};next();$("#coGo").textContent="Идёт…"};
+  $("#coBoard").onclick=e=>{const b=e.target.closest(".sq");if(!b||!CO||!CO.t)return;const ok=b.dataset.s===CO.target;if(ok){CO.score++;$("#coS").textContent=CO.score}draw([b.dataset.s,ok?"cok":"cbad"]);if(ok)next()}}
 
 /* ---------- Мои игры: разбор собственных матчей через OpenDota ---------- */
 const OD="https://api.opendota.com/api/";

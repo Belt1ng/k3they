@@ -357,6 +357,21 @@ summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;font-famil
 .cdot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:5px}.chk.bad .cdot{background:var(--bad)}.chk.warn .cdot{background:var(--part)}.chk.good .cdot{background:var(--ok)}
 .bench{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}.bench div{background:var(--panel2);border-radius:12px;padding:10px 12px}.bench span{display:block;font-size:12px;color:var(--mute)}.bench b{font-family:Unbounded,sans-serif;font-size:20px}.bench b.up{color:var(--ok)}.bench b.down{color:var(--bad)}.bench small{display:block;font-size:11px;color:var(--mute)}
 .advbox{background:var(--panel2);border-radius:14px;padding:10px}.advsvg{width:100%;height:170px;display:block}.advlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+
+.gblist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.gbcard{display:flex;flex-direction:column;gap:8px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:14px;color:var(--ink)}
+.gbcard:hover{border-color:var(--acc)}.gbcard b{font-family:Unbounded,sans-serif;font-size:15px}.gbcard p{margin:0;font-size:14px;color:var(--mute);line-height:1.45}
+.gbdots{display:flex;gap:5px;align-items:center;margin-top:auto}.gbdots i{width:18px;height:6px;border-radius:3px;background:var(--panel2)}.gbdots i.on{background:var(--grad)}
+.chip.cw{background:#f6ead8;color:#2a1a10}.chip.cb{background:#2a1d1a;color:#f6ead8;border:1px solid var(--line)}
+.gbnote{background:var(--panel2);border-radius:14px;padding:12px 14px;min-height:70px;line-height:1.5}
+.mvlist{display:flex;flex-wrap:wrap;gap:4px 2px;margin-top:12px;font-size:14px;align-items:center}.mvn{color:var(--mute);margin-left:6px}
+.mv{border:0;background:transparent;padding:3px 6px;border-radius:6px;font-weight:600;color:var(--ink)}.mv.nt{text-decoration:underline dotted var(--acc)}.mv.on{background:var(--grad);color:#fff}
+.sq.dot::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:#2a121966}
+.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:4px solid #2a121955}
+.sq.chk{background:radial-gradient(circle,#ff5f57 0%,#ff5f5788 40%,transparent 72%)!important}
+.cpstats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--mute)}
+.cotarget{font-family:Unbounded,sans-serif;font-size:clamp(48px,9vw,84px);font-weight:700;line-height:1;margin:14px 0 4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.board.coords .sq.cok{background:#8fd6a0!important}.board.coords .sq.cbad{background:#ff5f57!important}
 .tabbar{display:none}
 #install{display:none}
 @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr)}.ring.big{justify-self:center}}
@@ -516,6 +531,8 @@ html[data-lock] .app,html[data-lock] .tabbar,html[data-lock] .chat{display:none!
 <script src="puzzles.js"></script>
 <script src="extra.js"></script>
 <script src="dota.js"></script>
+<script src="vendor/chess.js"></script>
+<script src="learn.js"></script>
 <script src="seed.js"></script>
 <script src="app.js"></script>
 <script>document.getElementById("trBtn").onclick=()=>window.openTransferTG&&openTransferTG()</script>
