@@ -594,9 +594,11 @@ function cBoard(root,o){let sel=null,hint=null;
   function draw(){const g=o.game(),B=g.board(),flip=o.orient()==="b",last=o.last?o.last():null,turn=g.turn(),dests=sel?g.moves({square:sel,verbose:true}):[];let h="";
     for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rr=flip?7-r:r,cc=flip?7-c:c,sq="abcdefgh"[cc]+(8-rr),p=B[rr][cc],light=(rr+cc)%2===0;
       const d=dests.find(m=>m.to===sq),chk=p&&p.type==="k"&&p.color===turn&&g.in_check();
-      const cls=["sq",light?"l":"d",sel===sq?"sel":"",last&&(last.from===sq||last.to===sq)?"last":"",d?(p?"cap":"dot"):"",chk?"chk":"",hint&&(hint[0]===sq||hint[1]===sq)?"hint":""].join(" ");
+      const mk=o.mark&&o.mark()===sq;const cls=["sq",light?"l":"d",sel===sq?"sel":"",mk?"hint":"",last&&(last.from===sq||last.to===sq)?"last":"",d?(p?"cap":"dot"):"",chk?"chk":"",hint&&(hint[0]===sq||hint[1]===sq)?"hint":""].join(" ");
       const lab=(c===0?`<span class="co" style="top:1px;bottom:auto">${sq[1]}</span>`:"")+(r===7?`<span class="co" style="left:auto;right:3px">${sq[0]}</span>`:"");
       h+=`<button class="${cls}" data-s="${sq}" aria-label="${sq}${p?" "+(p.color==="w"?"белая ":"чёрная ")+p.type:""}">${p?`<span class="${p.color==="w"?"pw":"pb"}">${GL[p.type]}</span>`:""}${lab}</button>`}
+    const ar=o.arrow&&o.arrow();if(ar){const pos=s=>{let f="abcdefgh".indexOf(s[0]),r=8-+s[1];if(flip){f=7-f;r=7-r}return [f*12.5+6.25,r*12.5+6.25]};const [x1,y1]=pos(ar[0]),[x2,y2]=pos(ar[1]),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+      h+=`<svg class="arrow" viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ahd" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L4 2L0 4z" fill="#ff7a5c"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2-ux*4}" y2="${y2-uy*4}" stroke="#ff7a5c" stroke-width="2.6" stroke-linecap="round" opacity=".9" marker-end="url(#ahd)"/></svg>`}
     root.innerHTML=h}
   root.onclick=e=>{const b=e.target.closest(".sq");if(!b)return;const sq=b.dataset.s,g=o.game();if(o.can&&!o.can()){return}
     if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){const from=sel;sel=null;hint=null;o.move({from,to:sq,promotion:"q"});return}}
@@ -613,40 +615,67 @@ function sfBest(fen,{depth=10,ms=400,skill=20}={}){const job=()=>sfInit().then((
   const p=sfChain.then(job,job);sfChain=p.catch(()=>{});return p}
 const uciMove=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
 
-/* ===== Гамбиты и ловушки ===== */
+/* ===== Гамбиты и ловушки: изучение и адаптивная тренировка ===== */
 let GB=null;
+const GST=["","С подсказками","Полуподсказки","Сам"];
+const gbP=id=>{if(!S.gb)S.gb={};const p=S.gb[id]||(S.gb[id]={});if(!p.stage)p.stage=1;if(!p.n)p.n=0;if(!p.weak)p.weak={};return p};
+function sfEval(fen){const job=()=>sfInit().then(()=>new Promise(res=>{let sc=0;const on=e=>{const l=String(e.data);const m=l.match(/score (cp|mate) (-?\d+)/);if(m)sc=m[1]==="cp"?+m[2]:(+m[2]>0?10000:-10000);
+  if(l.startsWith("bestmove")){SFW.removeEventListener("message",on);res(sc)}};SFW.addEventListener("message",on);SFW.postMessage("setoption name Skill Level value 20");SFW.postMessage("position fen "+fen);SFW.postMessage("go depth 12 movetime 350")}));
+  const p=sfChain.then(job,job);sfChain=p.catch(()=>{});return p}
 function trGambits(el){if(!S.gb)S.gb={};
-  if(!GB){el.innerHTML=`<p class="muted" style="margin:0 0 12px">Выбери дебют: сначала изучи ходы с объяснениями, потом сыграй линию сам. Три чистых прохода без ошибок — дебют выучен.</p>
-    <div class="gblist">${GAMBITS.map(g=>{const n=(S.gb[g.id]||{}).n||0;return `<button class="gbcard" data-id="${g.id}"><div class="row between"><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"за белых":"за чёрных"}</span><span class="note">${esc(g.lvl)}</span></div>
-      <b>${esc(g.n)}</b><p>${esc(g.idea)}</p><div class="gbdots">${[0,1,2].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}<span class="note">${n>=3?"выучен":n?"в процессе":"новый"}</span></div></button>`}).join("")}</div>`;
+  if(!GB){el.innerHTML=`<p class="muted" style="margin:0 0 12px">Выбери дебют. Сначала изучи ходы с объяснениями, потом играй сам: бот подсказывает на каждом ходу, а потом всё меньше, пока ты не сыграешь линию без подсказок.</p>
+    <div class="gblist">${GAMBITS.map(g=>{const p=gbP(g.id);return `<button class="gbcard" data-id="${g.id}"><div class="row between"><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"за белых":"за чёрных"}</span><span class="note">${esc(g.lvl)}</span></div>
+      <b>${esc(g.n)}</b><p>${esc(g.idea)}</p><div class="gbdots">${[1,2,3].map(i=>`<i class="${i<p.stage||p.n?"on":""}"></i>`).join("")}<span class="note">${p.n>=2?"выучен":p.n?"почти выучен":"этап "+p.stage+": "+GST[p.stage].toLowerCase()}</span></div></button>`}).join("")}</div>`;
     el.querySelectorAll(".gbcard").forEach(b=>b.onclick=()=>{GB={id:b.dataset.id,ply:0,mode:"learn"};trGambits(el)});return}
-  const g=GAMBITS.find(x=>x.id===GB.id),N=g.moves.length;
+  const g=GAMBITS.find(x=>x.id===GB.id),N=g.moves.length,P=gbP(g.id);
   const game=new Chess();const lim=GB.mode==="learn"?GB.ply:GB.tp||0;for(let i=0;i<lim;i++)game.move(g.moves[i].san);
   const lastMv=lim?{from:g.moves[lim-1].uci.slice(0,2),to:g.moves[lim-1].uci.slice(2,4)}:null;
-  const moveNo=i=>(i%2===0?(i/2+1)+". ":"");
-  el.innerHTML=`<div class="row between" style="margin-bottom:12px"><button class="btn ghost sm" id="gbBack">← Все дебюты</button><div class="seg" id="gbMode"><button data-m="learn" aria-pressed="${GB.mode==="learn"}">Изучить</button><button data-m="train" aria-pressed="${GB.mode==="train"}">Сыграть самому</button></div></div>
+  const myTurn=GB.mode==="train"&&(GB.tp||0)<N&&((GB.tp||0)%2===0?"w":"b")===g.side;
+  /* какая подсказка нужна на этом ходу */
+  let arrow=null,mark=null;if(myTurn&&!GB.busy){const e=g.moves[GB.tp],weak=P.weak[GB.tp]||0,m=GB.miss||0,lvl=GB.stage;
+    if(lvl===1||m>=2||(lvl===2&&weak))arrow=[e.uci.slice(0,2),e.uci.slice(2,4)];else if(lvl===2||m>=1||weak)mark=e.uci.slice(0,2)}
+  el.innerHTML=`<div class="row between" style="margin-bottom:12px"><button class="btn ghost sm" id="gbBack">← Все дебюты</button><div class="seg" id="gbMode"><button data-m="learn" aria-pressed="${GB.mode==="learn"}">Изучить</button><button data-m="train" aria-pressed="${GB.mode==="train"}">Играть с ботом</button></div></div>
    <div class="cols bcols"><div class="boardwrap"><div class="board" id="gbBoard" aria-label="Доска дебюта"></div>
     ${GB.mode==="learn"?`<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" data-n="0" aria-label="В начало">⏮</button><button class="btn ghost sm" data-n="-1" aria-label="Назад">◀</button><span class="note" style="min-width:70px;text-align:center">${GB.ply} / ${N}</span><button class="btn go sm" data-n="1" aria-label="Вперёд">▶</button><button class="btn ghost sm" data-n="${N}" aria-label="В конец">⏭</button></div>`:""}</div>
-   <div><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"Ты играешь белыми":"Ты играешь чёрными"}</span><h2 style="margin:10px 0 6px;font-size:24px">${esc(g.n)}</h2><p class="muted" style="margin:0 0 12px">${esc(g.idea)}</p>
-    ${GB.mode==="learn"?`<div class="gbnote">${GB.ply?`<b>${moveNo(GB.ply-1)}${GB.ply%2===0?"… ":""}${esc(g.moves[GB.ply-1].san)}</b> ${esc(g.moves[GB.ply-1].note||"Обычный ход по линии.")}`:"Нажми ▶, чтобы пройти дебют ход за ходом."}</div>
+   <div><span class="chip ${g.side==="w"?"cw":"cb"}">${g.side==="w"?"Ты играешь белыми":"Ты играешь чёрными"}</span><h2 style="margin:10px 0 6px;font-size:24px">${esc(g.n)}</h2>
+    ${GB.mode==="learn"?`<p class="muted" style="margin:0 0 12px">${esc(g.idea)}</p><div class="gbnote">${GB.ply?`<b>${Math.floor((GB.ply-1)/2)+1}.${GB.ply%2===0?"… ":" "}${esc(g.moves[GB.ply-1].san)}</b> ${esc(g.moves[GB.ply-1].note||"Обычный ход по линии.")}`:"Нажми ▶, чтобы пройти дебют ход за ходом."}</div>
       <div class="mvlist">${g.moves.map((m,i)=>`${i%2===0?`<span class="mvn">${i/2+1}.</span>`:""}<button class="mv ${i===GB.ply-1?"on":""} ${m.note?"nt":""}" data-p="${i+1}">${esc(m.san)}</button>`).join("")}</div>
       <h3 style="margin:14px 0 6px">План после дебюта</h3><ul class="mnotes">${g.plan.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`
-     :`<p class="msg" id="gbMsg" aria-live="polite">${GB.tp>=N?"Линия пройдена!":"Твой ход: играй по линии дебюта."}</p><p class="note">Ошибок: <b id="gbErr">${GB.err||0}</b> · ход ${Math.min(GB.tp||0,N)} из ${N}</p>
-      <div class="row"><button class="btn ghost sm" id="gbHint">Подсказка</button><button class="btn ghost sm" id="gbRestart">Заново</button></div>
-      ${GB.tp>=N?`<div class="fb ${GB.err?"info":"good"}" style="margin-top:12px">${GB.err?`Пройдено с ошибками: ${GB.err}. Для зачёта нужен проход без ошибок.`:"Чистый проход! +1 к изучению дебюта."}</div>`:""}`}</div></div>`;
+     :`<div class="seg" id="gbStage" style="margin-bottom:10px">${[1,2,3].map(s=>`<button data-s="${s}" aria-pressed="${GB.stage===s}">${s}. ${GST[s]}</button>`).join("")}</div>
+      <div class="gbprog"><div class="bar"><b style="width:${Math.min(GB.tp||0,N)/N*100}%"></b></div><span class="note">ход ${Math.min(GB.tp||0,N)} из ${N} · ошибок ${GB.err||0}</span></div>
+      <div class="feed" id="gbFeed">${(GB.feed||[]).map(f=>`<div class="fmsg ${f.w}">${f.w==="bot"?`<span class="fav">♞</span>`:""}<div>${f.t}</div></div>`).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="gbHint" ${myTurn&&!arrow?"":"disabled"}>Подсказать ход</button><button class="btn ghost sm" id="gbRestart">Заново</button>${GB.tp>=N?`<button class="btn go sm" id="gbAgain">Ещё раз</button>`:""}</div>`}</div></div>`;
   $("#gbBack").onclick=()=>{GB=null;trGambits(el)};
-  $("#gbMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;GB={id:GB.id,ply:0,mode:b.dataset.m,tp:0,err:0};trGambits(el);if(GB.mode==="train")gbAuto(el,g)};
-  const bd=cBoard($("#gbBoard"),{game:()=>game,orient:()=>g.side,last:()=>lastMv,side:()=>g.side,can:()=>GB.mode==="train"&&(GB.tp||0)<N&&game.turn()===g.side,
-    move:mv=>{const exp=g.moves[GB.tp];if(mv.from+mv.to===exp.uci.slice(0,4)){GB.tp++;GB.miss=0;trGambits(el);gbAuto(el,g)}else{GB.err=(GB.err||0)+1;GB.miss=(GB.miss||0)+1;$("#gbErr").textContent=GB.err;
-      $("#gbMsg").textContent=GB.miss>=2?`В этой линии играют ${exp.san}.`:"Не тот ход. Вспомни идею дебюта.";$("#gbMsg").className="msg bad";shake($("#gbBoard"));bd.clear();bd.draw()}}});
-  bd.draw();
+  $("#gbMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;gbStart(el,g,b.dataset.m)};
+  const bd=cBoard($("#gbBoard"),{game:()=>game,orient:()=>g.side,last:()=>lastMv,side:()=>g.side,arrow:()=>arrow,mark:()=>mark,can:()=>myTurn&&!GB.busy,move:mv=>gbMove(el,g,game,mv)});bd.draw();
   el.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;GB.ply=n===1?Math.min(N,GB.ply+1):n===-1?Math.max(0,GB.ply-1):n;trGambits(el)});
-  el.querySelectorAll(".mv").forEach(b=>b.onclick=()=>{GB.ply=+b.dataset.p;trGambits(el)});
-  const h=$("#gbHint");if(h)h.onclick=()=>{const e=g.moves[GB.tp];if(e){bd.hint([e.uci.slice(0,2)]);GB.err=(GB.err||0)+1;$("#gbErr").textContent=GB.err}};
-  const rs=$("#gbRestart");if(rs)rs.onclick=()=>{GB.tp=0;GB.err=0;trGambits(el);gbAuto(el,g)}}
-function gbAuto(el,g){if(!GB||GB.mode!=="train")return;const N=g.moves.length;
-  if(GB.tp>=N){if(!GB.done){GB.done=true;const p=S.gb[g.id]||(S.gb[g.id]={n:0});if(!GB.err){p.n=Math.min(3,p.n+1);gain("chess",15)}else gain("chess",5);p.last=TODAY();save();trGambits(el)}return}
-  const turn=GB.tp%2===0?"w":"b";if(turn!==g.side){setTimeout(()=>{if(!GB||GB.mode!=="train")return;GB.tp++;trGambits(el);gbAuto(el,g)},450)}}
+  el.querySelectorAll(".mv[data-p]").forEach(b=>b.onclick=()=>{GB.ply=+b.dataset.p;trGambits(el)});
+  const st=$("#gbStage");if(st)st.onclick=e=>{const b=e.target.closest("button");if(!b)return;P.stage=+b.dataset.s;save();gbStart(el,g,"train")};
+  const h=$("#gbHint");if(h)h.onclick=()=>{GB.miss=2;GB.err=(GB.err||0)+1;P.weak[GB.tp]=(P.weak[GB.tp]||0)+1;save();trGambits(el)};
+  const rs=$("#gbRestart");if(rs)rs.onclick=()=>gbStart(el,g,"train");const ag=$("#gbAgain");if(ag)ag.onclick=()=>gbStart(el,g,"train");
+  const f=$("#gbFeed");if(f)f.scrollTop=f.scrollHeight}
+function gbSay(w,t){GB.feed=GB.feed||[];GB.feed.push({w,t});if(GB.feed.length>40)GB.feed.shift()}
+function gbStart(el,g,mode){const P=gbP(g.id);GB={id:g.id,ply:0,mode,tp:0,err:0,miss:0,stage:P.stage,feed:[]};
+  if(mode==="train"){gbSay("bot",`Этап ${P.stage}: ${GST[P.stage].toLowerCase()}. ${P.stage===1?"Я покажу каждый ход стрелкой и объясню, зачем он.":P.stage===2?"Подсвечу только фигуру, которой ходить. Где ты раньше ошибался, покажу стрелку.":"Играешь сам. Подскажу, только если ошибёшься."} Ты играешь ${g.side==="w"?"белыми":"чёрными"}.`)}
+  trGambits(el);if(mode==="train")gbAuto(el,g)}
+async function gbMove(el,g,game,mv){const N=g.moves.length,e=g.moves[GB.tp],P=gbP(g.id);
+  if(mv.from+mv.to===e.uci.slice(0,4)){gbSay("you",esc(e.san));if(e.note)gbSay("bot",esc(e.note));else if(GB.miss)gbSay("bot","Верно.");
+    if(!GB.miss&&P.weak[GB.tp])P.weak[GB.tp]--;GB.tp++;GB.miss=0;save();trGambits(el);gbAuto(el,g);return}
+  /* ход не по линии: оценим его движком */
+  const fen0=game.fen(),t=new Chess(fen0),mine=t.move(mv),san=mine?mine.san:"?";GB.err++;GB.miss++;P.weak[GB.tp]=(P.weak[GB.tp]||0)+1;save();
+  GB.busy=true;gbSay("you",esc(san));gbSay("bot","Не по линии. Смотрю, что даёт этот ход…");trGambits(el);
+  let txt;try{const a=await sfEval(t.fen());const t2=new Chess(fen0);t2.move(e.san);const b=await sfEval(t2.fen());const loss=a-b;
+    txt=loss<=60?`${esc(san)} — нормальный ход, оценка почти не меняется. Но в этой линии играют по-другому, попробуй найти ход по идее дебюта.`
+      :loss<=200?`${esc(san)} играть можно, но он слабее: часть преимущества уходит. Ищи ход, который продолжает идею дебюта.`
+      :`${esc(san)} — ошибка: по оценке движка ты теряешь около ${(Math.min(loss,900)/100).toFixed(1)} пешки. ${loss>=500?"Где-то остаётся без защиты фигура.":""}`}
+  catch(err){txt=`${esc(san)} не по линии.`}
+  if(GB.miss>=2)txt+=` Подсказка на доске: стрелка показывает ход ${esc(e.san)}.`;else txt+=" Подсветил фигуру, которой нужно ходить.";
+  GB.feed.pop();gbSay("bot",txt);GB.busy=false;shake($("#gbBoard"));trGambits(el)}
+function gbAuto(el,g){if(!GB||GB.mode!=="train")return;const N=g.moves.length,P=gbP(g.id);
+  if(GB.tp>=N){if(!GB.done){GB.done=true;if(!GB.err){if(P.stage<3){P.stage++;gbSay("bot",`Линия без ошибок! Открыт этап ${P.stage}: ${GST[P.stage].toLowerCase()}.`)}else{P.n=Math.min(3,P.n+1);gbSay("bot",P.n>=2?"Ты знаешь этот дебют наизусть. Он отмечен как выученный.":"Чистый проход без подсказок! Ещё один такой — и дебют выучен.")}gain("chess",15)}
+      else{gbSay("bot",`Линия пройдена, ошибок: ${GB.err}. Ходы с ошибками я подскажу в следующий раз. Чтобы перейти дальше, нужен проход без ошибок.`);gain("chess",5)}
+      P.last=TODAY();save();trGambits(el)}return}
+  const turn=GB.tp%2===0?"w":"b";if(turn!==g.side){setTimeout(()=>{if(!GB||GB.mode!=="train")return;const e=g.moves[GB.tp];gbSay("opp",`Соперник: ${esc(e.san)}`);if(e.note)gbSay("bot",esc(e.note));GB.tp++;trGambits(el);gbAuto(el,g)},500)}}
 
 /* ===== Эндшпиль против компьютера ===== */
 let EG=null;
