@@ -16,7 +16,8 @@ const blank=()=>({days:{},solved:{},pz:0,mode:{chess:"endless"},diff:"mix",best:
 const fix=o=>{const r=Object.assign(blank(),o);r.mode=Object.assign(blank().mode,o.mode||{});r.best=Object.assign(blank().best,o.best||{});r.life=Object.assign(blank().life,o.life||{});return r};
 let S=blank();
 try{const l=localStorage.getItem(KEY);if(l)S=fix(JSON.parse(l))}catch(e){}
-const tidy=()=>{const L=S.life=S.life&&typeof S.life==="object"?S.life:{};if(!L.days||typeof L.days!=="object"||Array.isArray(L.days))L.days={};if(!Array.isArray(L.weights))L.weights=[];L.weights=L.weights.filter(x=>x&&typeof x.d==="string"&&+x.kg>0);if(!L.weeks||typeof L.weeks!=="object"||Array.isArray(L.weeks))L.weeks={};L.saved=+L.saved||0;
+const tidy=()=>{const L=S.life=S.life&&typeof S.life==="object"?S.life:{};if(!L.days||typeof L.days!=="object"||Array.isArray(L.days))L.days={};if(!Array.isArray(L.weights))L.weights=[];L.weights=L.weights.filter(x=>x&&typeof x.d==="string"&&+x.kg>0);if(!L.weeks||typeof L.weeks!=="object"||Array.isArray(L.weeks))L.weeks={};L.saved=+L.saved||0;if(!L.goals||typeof L.goals!=="object"||Array.isArray(L.goals))L.goals={};if(!Array.isArray(L.savedLog))L.savedLog=[];L.savedLog=L.savedLog.filter(x=>x&&typeof x.d==="string"&&isFinite(x.v));if(!L.savedLog.length&&L.saved>0)L.savedLog.push({d:TODAY(),v:L.saved});if(!L.focus||typeof L.focus!=="object"||!(L.focus.dur>0))L.focus=null;
+  const J=S.jp=S.jp&&typeof S.jp==="object"&&!Array.isArray(S.jp)?S.jp:{};if(!J.cards||typeof J.cards!=="object"||Array.isArray(J.cards))J.cards={};J.newPerDay=+J.newPerDay>0?Math.min(100,Math.round(+J.newPerDay)):10;if(!J.decks||typeof J.decks!=="object")J.decks={"n5-vocab":true,"n5-kanji":true};if(J.dir!=="ru-jp")J.dir="jp-ru";if(!J.log||typeof J.log!=="object"||Array.isArray(J.log))J.log={};
   if(!S.days||typeof S.days!=="object")S.days={};if(!S.solved||typeof S.solved!=="object")S.solved={};if(!S.best||typeof S.best!=="object")S.best={};if(!S.mode||typeof S.mode!=="object")S.mode={};if(!MODES.some(m=>m[0]===S.mode.chess))S.mode.chess="endless"};tidy();
 const day=()=>{const k=TODAY(),d=S.days[k]||(S.days[k]={chess:0});d.chess=d.chess||0;return d};
 let dbRef=null,saveT=null,writing=false,again=false;
@@ -32,17 +33,17 @@ function toast(html){const t=$("#toast");t.innerHTML=html;t.classList.add("on");
 function gain(){save()}
 
 /* ---------- навигация ---------- */
-const NAV=[["life","Жизнь","生活"],["chess","Шахматы","チェス"]];
+const NAV=[["life","Жизнь","生活"],["jp","Японский","日本語"],["chess","Шахматы","チェス"]];
 const VIEWS=NAV.map(n=>n[0]);
 const OLD={skills:"chess",path:"life",today:"life",tasks:"life",journal:"life",dota:"life"};
 const navHtml=NAV.map(([k,n,j])=>`<a href="#${k}" data-v="${k}"><span class="nk" aria-hidden="true">${j}</span><span class="nl">${n}</span></a>`).join("");
 $("#snav").innerHTML=navHtml;$("#tabbar").innerHTML=navHtml;
-function route(){let v=location.hash.slice(1);const lwk=v==="life-week";if(lwk)v="life";
+function route(){let v=location.hash.slice(1);const sh=$("#sheet");if(sh)sh.hidden=true;const lwk=v==="life-week";if(lwk)v="life";
   if(OLD[v]){location.replace("#"+OLD[v]);return}
   if(!VIEWS.includes(v))v="life";
   VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);
   $$(".snav a,.tabbar a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  ({life:renderLife,chess:renderChess})[v]();lwk?$("#lifeWeek").scrollIntoView():window.scrollTo(0,0)}
+  ({life:renderLife,jp:renderJp,chess:renderChess})[v]();lwk?$("#lifeWeek").scrollIntoView():window.scrollTo(0,0);fzBoot()}
 addEventListener("hashchange",route);
 
 /* ---------- доска ---------- */
@@ -132,7 +133,7 @@ function lifePaint(){const T=TODAY(),box=$("#lifeBox");if(!box)return;if(!LD||LD
   const L=S.life,r=lfRec(LD),dow=LDOW(LD),w=LF.week[dow]||{title:"",fixed:[],plan:[]},src=r.shift?LF.shiftDay:w,wk=lfWeek(LD),c=lfC(r),n=LF.marks.length,isT=LD===T;
   const lbl=isT?"Сегодня":LD===addDays(T,-1)?"Вчера":ddmm(LD),year=LD.slice(0,4);
   const list=(src.fixed||[]).map(([t,x])=>`<div class="lfx"><b>${esc(t)}</b><span>${esc(x)}</span></div>`).join("")+(src.plan||[]).map(x=>`<div class="lfx"><i>•</i><span>${esc(x)}</span></div>`).join("");
-  const marks=LF.marks.map(x=>x.type==="count"?`<div class="lm cnt"><span>${esc(x.n)}</span><div class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-a="dp" data-k="${x.k}" data-d="-1" aria-label="Минус" ${r.m[x.k]<=0?"disabled":""}>−</button><b>${r.m[x.k]||0} ${lfPl(r.m[x.k]||0,esc(x.unit||""))}</b><button class="btn ghost sm" data-a="dp" data-k="${x.k}" data-d="1" aria-label="Плюс" ${r.m[x.k]>=x.max?"disabled":""}>+</button></div></div>`
+  const marks=LF.marks.map(x=>x.type==="count"?`<div class="lm cnt"><div class="row between" style="width:100%;flex-wrap:nowrap"><span>${esc(x.n)}</span>${x.k==="diploma"&&isT?`<button class="btn ghost sm fzbtn" data-a="fz"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 0.5L9 5L1.5 9.5z"/></svg>${S.life.focus?"Фокус идёт":"Фокус"}</button>`:""}</div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" data-a="dp" data-k="${x.k}" data-d="-1" aria-label="Минус" ${r.m[x.k]<=0?"disabled":""}>−</button><b>${r.m[x.k]||0} ${lfPl(r.m[x.k]||0,esc(x.unit||""))}</b><button class="btn ghost sm" data-a="dp" data-k="${x.k}" data-d="1" aria-label="Плюс" ${r.m[x.k]>=x.max?"disabled":""}>+</button></div></div>`
     :`<button class="lm" data-a="mk" data-k="${x.k}" aria-pressed="${!!r.m[x.k]}"><span>${esc(x.n)}</span><small>${esc(x.hint||"")}</small></button>`).join("");
   const rows=Object.entries(LF.weekNorms).map(([k,nm])=>{const val=k==="diploma"?wk.dip:k==="shifts"?wk.shifts:wk.c[k]||0,mk=LF.marks.find(x=>x.k===k),ok=val>=nm;return `<div class="lwr"><span>${k==="shifts"?"Смены":esc(mk?mk.n:k)}</span><div class="bar"><b class="${ok?"ok":""}" style="width:${Math.min(100,val/nm*100)}%"></b></div><b>${val}/${nm}</b></div>`}).join("");
   const tk=lfTopKey(),top=lfTop(tk),sun=LDOW(T)===0&&lfTop(LISO(addDays(LMON(T),7))).every(x=>!x.t);
@@ -143,7 +144,7 @@ function lifePaint(){const T=TODAY(),box=$("#lifeBox");if(!box)return;if(!LD||LD
     <div class="lfl">${list||'<div class="note">Планов нет.</div>'}</div></div>
   <div class="card"><div class="row between"><h2><span class="kj" aria-hidden="true">記録</span>Отметки дня</h2><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="nav" data-n="-1" aria-label="Предыдущий день" ${LD<=addDays(T,-7)?"disabled":""}>‹</button><b style="min-width:5em;text-align:center">${lbl}</b><button class="btn ghost sm" data-a="nav" data-n="1" aria-label="Следующий день" ${LD>=T?"disabled":""}>›</button></div></div>
     <div class="lmarks" style="margin-top:12px">${marks}</div>
-    <p class="lsum" style="margin:12px 0 8px"><b>${c} из ${n}</b>${lfOk(r)?' <span class="seal" aria-hidden="true">済</span> день засчитан':" · для зачёта нужно "+LF.dayDoneAt}</p>
+    <div class="lsum"><div class="ensow" role="img" aria-label="Отмечено ${c} из ${n}">${enso(c/n)}<b class="ensn">${c}</b></div><div>${lfOk(r)?'<span class="row" style="gap:8px"><span class="seal" aria-hidden="true">済</span><b>день засчитан</b></span>':"<b>для зачёта нужно "+LF.dayDoneAt+"</b>"}<span class="note">отмечено ${c} из ${n}</span></div></div>
     <textarea data-a="note" maxlength="500" placeholder="Заметка дня" aria-label="Заметка дня">${esc(r.note||"")}</textarea></div>
   <div class="card" id="lifeWeek"><div class="row between"><h2><span class="kj" aria-hidden="true">週</span>Неделя</h2><span class="note">${ddmm(wk.mon)}–${ddmm(wk.sun)}</span></div><div class="lweek">${rows}</div>
     <div class="lmoney"><div class="row between"><span><span class="kj kj-i" aria-hidden="true">金</span>Заработано за неделю</span><b>${lfNum(wk.earn)} €</b></div><div class="row between"><span>За месяц</span><b>${lfNum(lfMonth(LD))} €</b></div>
@@ -154,7 +155,7 @@ function lifePaint(){const T=TODAY(),box=$("#lifeBox");if(!box)return;if(!LD||LD
     <div class="lt3">${top.map((x,i)=>`<div class="row" style="flex-wrap:nowrap"><input type="checkbox" data-a="tc" data-i="${i}" ${x.done?"checked":""} aria-label="Задача ${i+1} выполнена"><input type="text" data-a="tt" data-i="${i}" maxlength="120" value="${esc(x.t)}" placeholder="Задача ${i+1}" aria-label="Задача ${i+1}"></div>`).join("")}</div></div>
   <div class="card"><h2><span class="kj" aria-hidden="true">体</span>Вес</h2><div class="row" style="flex-wrap:nowrap;margin-top:12px"><input id="lwIn" type="number" min="20" max="400" step="0.1" inputmode="decimal" placeholder="кг, ${lbl.toLowerCase()}" value="${cur?cur.kg:""}" aria-label="Вес, кг"><button class="btn" data-a="wt">Записать</button></div>
     <div style="margin-top:12px">${lfChart(ws)}</div>${dl?`<p class="small" style="margin:8px 0 0">${dl}</p>`:""}</div>
-  <div class="card"><h2><span class="kj" aria-hidden="true">歴史</span>История</h2><div class="lhist"><div class="lhr note"><span>Неделя</span><span>Дни</span><span>Диплом</span><span>Смены</span><span>€</span></div>${hist}</div></div>`}
+  <div class="card"><h2><span class="kj" aria-hidden="true">歴史</span>История</h2><div class="lhist"><div class="lhr note"><span>Неделя</span><span>Дни</span><span>Диплом</span><span>Смены</span><span>€</span></div>${hist}</div></div>`;pathPaint()}
 {const V=$("#v-life");
 V.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.disabled)return;const a=t.dataset.a,T=TODAY(),r=S.life.days[LD]||lfRec(LD);let sv=true;
   if(a==="nav"){LD=addDays(LD,+t.dataset.n);sv=false}
@@ -162,13 +163,192 @@ V.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.dis
   else if(a==="mk")r.m[t.dataset.k]=!r.m[t.dataset.k];
   else if(a==="dp"){const x=LF.marks.find(m=>m.k===t.dataset.k);r.m[x.k]=Math.max(0,Math.min(x.max,(r.m[x.k]||0)+ +t.dataset.d))}
   else if(a==="svEdit"){LSE=true;sv=false}
-  else if(a==="svOk"){S.life.saved=Math.max(0,+String($("#lfSv").value).replace(",",".")||0);LSE=false}
+  else if(a==="svOk"){S.life.saved=Math.max(0,+String($("#lfSv").value).replace(",",".")||0);lfSaved(S.life.saved);LSE=false}
+  else if(a==="fz"){fzOpen();return}
   else if(a==="lw"){LW=+t.dataset.w;sv=false}
   else if(a==="wt"){const v=parseFloat(String($("#lwIn").value).replace(",","."));if(!(v>=20&&v<=400)){toast("Введи вес в кг");return}const ws=S.life.weights.filter(x=>x.d!==LD);ws.push({d:LD,kg:Math.round(v*10)/10});ws.sort((a,b)=>a.d<b.d?-1:1);S.life.weights=ws.slice(-500);toast("<b>Записано</b> "+lfNum(v)+" кг")}
   else return;
   if(sv)save();lifePaint();if(a==="svEdit"){const i=$("#lfSv");i&&i.focus()}});
 V.addEventListener("input",e=>{const t=e.target,a=t.dataset.a;if(a==="note"){lfRec(LD).note=t.value;save()}else if(a==="tt"){lfTopW(lfTopKey())[+t.dataset.i].t=t.value;save()}});
 V.addEventListener("change",e=>{const t=e.target,a=t.dataset.a;if(a==="tc"){lfTopW(lfTopKey())[+t.dataset.i].done=t.checked;save()}else if(a==="pay"){const r=lfRec(LD);if(r.shift){r.shift.pay=Math.max(0,+String(t.value).replace(",",".")||0);save();lifePaint()}}})}
+
+
+/* ---------- ensō, общие помощники ---------- */
+const dmy=k=>k.slice(8)+"."+k.slice(5,7)+"."+k.slice(0,4);
+const MON=["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+const hap=t=>{try{Telegram.WebApp.HapticFeedback.notificationOccurred(t)}catch(e){}};
+const dayDiff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+/* открытый кисточный круг: два слегка смещённых мазка; f — доля заполнения 0..1 */
+function enso(f){f=Math.max(0,Math.min(1,f));const A=(f*88).toFixed(2),B=(f*85).toFixed(2);
+  return `<svg class="enso" viewBox="0 0 100 100" aria-hidden="true"><circle class="et" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="88 100" transform="rotate(-104 50 50)"/>${f>0?`<circle class="ea" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${A} 100" transform="rotate(-104 50 50)"/><circle class="eb" cx="51" cy="49.2" r="41" pathLength="100" stroke-dasharray="${B} 100" transform="rotate(-99 50 50)"/>`:""}</svg>`}
+const ICO_SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>';
+function lfSaved(v){const g=S.life.savedLog,l=g[g.length-1];if(l&&l.v===v)return;g.push({d:TODAY(),v});if(g.length>300)g.splice(0,g.length-300)}
+/* засчитать сегодняшний день японского в «Жизни» */
+function jpCount(){const T=TODAY(),r=lfRec(T);if(r.m.jp)return;r.m.jp=true;save();toast("<b>Японский засчитан</b>");if(!$("#v-life").hidden)lifePaint()}
+
+/* ---------- японский ---------- */
+let JP={decks:[]},JPM={},JS=null,JV=null,JD={q:"",lim:60,open:""};
+const jpIndex=()=>{JPM={};JP.decks.forEach(d=>(d.cards||[]).forEach(c=>JPM[c.id]={c,d}))};
+try{const j=JSON.parse(localStorage.getItem("jp-data"));if(j&&Array.isArray(j.decks)){JP=j;jpIndex()}}catch(e){}
+const jpAct=d=>S.jp.decks[d.id]!==false;
+const jpLog=()=>{const k=TODAY(),g=S.jp.log;if(!g[k]){g[k]={rev:0,new:0,again:0,sec:0};Object.keys(g).forEach(x=>{if(x<addDays(k,-400))delete g[x]})}return g[k]};
+const jpSt=id=>{const s=S.jp.cards[id];return!s?"new":s.st==="rev"&&s.iv>=21?"known":"learn"};
+const jpLab=iv=>iv<=0?"<10 мин":iv<7?iv+" д":iv<30?Math.round(iv/7)+" нед":iv<365?Math.round(iv/30)+" мес":"1 г";
+const jpFs=(s,max)=>Math.round(Math.max(24,Math.min(max,236/Math.max(1,[...String(s)].length))));
+/* расписание: g 0 Снова, 1 Трудно, 2 Хорошо, 3 Легко; re — повторный показ ошибки в той же сессии */
+function jpSched(c,g,re){const T=TODAY();
+  if(!c||c.st==="learn"){const n={st:"learn",iv:0,ef:c?c.ef:2.5,due:T,reps:(c?c.reps:0)+1,lapses:c?c.lapses:0};if(g===0)return n;n.st="rev";n.iv=g===3?4:1;n.due=addDays(T,n.iv);return n}
+  if(re)return c;
+  const n=Object.assign({},c);n.reps=(c.reps||0)+1;
+  if(g===0){n.lapses=(c.lapses||0)+1;n.ef=Math.max(1.3,c.ef-.2);n.iv=1}
+  else if(g===1){n.iv=Math.max(c.iv+1,Math.round(c.iv*1.2));n.ef=Math.max(1.3,c.ef-.15)}
+  else if(g===2)n.iv=Math.max(c.iv+1,Math.round(c.iv*c.ef));
+  else{n.iv=Math.max(c.iv+2,Math.round(c.iv*c.ef*1.3));n.ef=Math.min(4,c.ef+.15)}
+  n.iv=Math.min(365,n.iv);n.due=addDays(T,n.iv);return n}
+function jpBuild(){const J=S.jp,T=TODAY(),act=JP.decks.filter(jpAct),due=[];
+  act.forEach(d=>d.cards.forEach(c=>{const s=J.cards[c.id];if(s&&s.due<=T)due.push([s.due,c.id])}));due.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  const left=Math.max(0,J.newPerDay-(J.log[T]?J.log[T].new:0)),ls=act.map(d=>({w:d.kind==="kanji"?1:2,a:d.cards.filter(c=>!J.cards[c.id]).map(c=>c.id)})).sort((a,b)=>b.w-a.w),nw=[];
+  while(nw.length<left&&ls.some(l=>l.a.length))for(const l of ls)for(let i=0;i<l.w&&l.a.length&&nw.length<left;i++)nw.push(l.a.shift());
+  JS={T,q:[...due.slice(0,200).map(x=>x[1]),...nw],re:{},flip:false,t0:Date.now(),counted:false}}
+function jpFront(c,d,dir){
+  if(dir==="ru-jp")return `<div class="jru big">${esc(c.ru)}</div>${c.pos?`<div class="jpos">${esc(c.pos)}</div>`:d.kind==="kanji"?`<div class="jpos">кандзи</div>`:""}`;
+  const t=d.kind==="kanji"?c.k:c.w;return `<div class="jw" lang="ja" style="font-size:${jpFs(t,d.kind==="kanji"?120:72)}px">${esc(t)}</div>`}
+const spk=(k,l)=>`<button class="spk" data-sp="${k}" aria-label="${l||"Произнести"}">${ICO_SPK}</button>`;
+function jpBack(c,d,id){const di=id?` data-id="${esc(id)}"`:"";
+  if(d.kind==="kanji")return `<div class="jw" lang="ja" style="font-size:64px">${esc(c.k)}</div><div class="jru big">${esc(c.ru)}</div><div class="jrd"><div><small>он</small><span lang="ja">${esc(c.on||"—")}</span></div><div><small>кун</small><span lang="ja">${esc(c.kun||"—")}</span></div></div>`+((c.ex||[]).length?`<div class="jexs">${c.ex.map((e,i)=>`<div><b lang="ja">${esc(e[0])}</b><span lang="ja">${esc(e[1])}</span><i>${esc(e[2])}</i>${i===0?spk("k"):""}</div>`).join("")}</div>`:`<div class="row" style="justify-content:center">${spk("k")}</div>`);
+  return `<div class="jw" lang="ja" style="font-size:${jpFs(c.w,56)}px">${esc(c.w)}</div><div class="jr" lang="ja">${c.r&&c.r!==c.w?esc(c.r):""}${spk("r")}</div><div class="jru big">${esc(c.ru)}</div>${c.pos?`<div class="jpos">${esc(c.pos)}</div>`:""}${c.ex?`<div class="jex"><div class="exj" lang="ja">${esc(c.ex)}${spk("e")}</div>${c.exr?`<div class="exr" lang="ja">${esc(c.exr)}</div>`:""}${c.exru?`<div class="exru">${esc(c.exru)}</div>`:""}</div>`:""}`}
+const jpSayText=(c,d,k)=>d.kind==="kanji"?(c.ex&&c.ex[0]?c.ex[0][1]:c.k):k==="e"?(c.exr||c.ex):(c.r||c.w);
+function jpVoices(){try{JV=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang))||null}catch(e){JV=null}document.documentElement.toggleAttribute("data-tts",!!JV)}
+try{if("speechSynthesis"in window){jpVoices();speechSynthesis.addEventListener("voiceschanged",jpVoices)}}catch(e){}
+function jpSay(t){if(!JV||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.voice=JV;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function renderJp(){const J=S.jp;if(!$("#jpTrain"))return;if(!JS||JS.T!==TODAY())jpBuild();else JS.t0=Date.now();JD.open="";jpTrain();jpProg();jpDict()}
+function jpTrain(anim){const el=$("#jpTrain"),J=S.jp;if(!el)return;
+  if(!JP.decks.length){el.innerHTML=`<p class="muted" style="margin:0">Словарь загружается…</p>`;return}
+  if(!JS||JS.T!==TODAY())jpBuild();
+  const T=TODAY(),L=J.log[T]||{rev:0,new:0,again:0,sec:0},dirSeg=`<div class="seg jdir" id="jpDir" role="group" aria-label="Направление"><button data-d="jp-ru" aria-pressed="${J.dir==="jp-ru"}">Японский → русский</button><button data-d="ru-jp" aria-pressed="${J.dir==="ru-jp"}">Русский → японский</button></div>`;
+  if(!JS.q.length){const did=L.rev+L.new,m=Math.round(L.sec/60);
+    el.innerHTML=did?`<div class="jdone"><div class="ensow big">${enso(1)}<span class="jdk" lang="ja">完了</span></div><h2>На сегодня всё</h2><p class="muted" style="margin:0">Тихо и ровно. Завтра продолжим.</p><div class="jstats"><div><b>${did}</b><span>карточек</span></div><div><b>${L.new}</b><span>новых</span></div><div><b>${L.again}</b><span>снова</span></div><div><b>${m}</b><span>мин</span></div></div></div>`
+      :`<div class="jdone"><div class="ensow big">${enso(0)}<span class="jdk" lang="ja">休</span></div><h2>Сегодня карточек нет</h2><p class="muted" style="margin:0">Повторения сделаны или лимит новых исчерпан. Лимит можно поднять ниже.</p></div>`;
+    if(did)jpCount();return}
+  const id=JS.q[0],{c,d}=JPM[id],old=J.cards[id],seen=new Set();let nr=0,nn=0;JS.q.forEach(i=>{if(seen.has(i))return;seen.add(i);const s=J.cards[i];!s||s.st==="learn"?nn++:nr++});
+  const body=JS.flip?jpBack(c,d,id):jpFront(c,d,J.dir)+`<div class="jtap">нажми, чтобы увидеть ответ</div>`;
+  const bt=[0,1,2,3].map(g=>{const n=jpSched(old,g,JS.re[id]);return `<button class="jb g${g}" data-g="${g}" aria-label="${["Снова","Трудно","Хорошо","Легко"][g]}, следующее повторение ${g?jpLab(n.iv):"меньше чем через 10 минут"}"><b>${["Снова","Трудно","Хорошо","Легко"][g]}</b><small>${g?jpLab(n.iv):"<10 мин"}</small></button>`}).join("");
+  el.innerHTML=`<div class="jchips"><span class="pill">Повторить <b>${nr}</b></span><span class="pill">Новые <b>${nn}</b></span><span class="note" style="margin-left:auto" lang="ja">${esc(d.n)}</span></div>${dirSeg}
+    <div class="jcard ${JS.flip?"bk":""} ${anim?"jin":""}" id="jpCard" ${JS.flip?"":'role="button" tabindex="0" aria-label="Показать ответ"'}>${body}</div>
+    ${JS.flip?`<div class="jrate">${bt}</div>`:`<button class="btn jshow" data-a="flip">Показать</button>`}`;}
+function jpFlip(){if(!JS||!JS.q.length||JS.flip)return;JS.flip=true;jpTrain(true)}
+function jpRate(g){if(!JS||!JS.q.length||!JS.flip)return;const J=S.jp,id=JS.q[0],old=J.cards[id],L=jpLog();
+  L.sec+=Math.min(60,Math.round((Date.now()-JS.t0)/1000));if(g===0)L.again++;if(old)L.rev++;else L.new++;
+  const re=!!JS.re[id];J.cards[id]=jpSched(old,g,re);JS.q.shift();
+  if(g===0){JS.q.splice(Math.min(JS.q.length,3),0,id);if(old&&old.st==="rev")JS.re[id]=1}else delete JS.re[id];
+  JS.flip=false;JS.t0=Date.now();save();
+  if(L.sec>=900&&!JS.counted){JS.counted=true;jpCount()}
+  jpTrain(true);jpProg();jpList()}
+/* прогноз: когда будут показаны все новые карточки */
+function jpFore(){const J=S.jp,T=TODAY(),a=JP.decks.filter(jpAct).map(d=>({d,w:d.kind==="kanji"?1:2,r:d.cards.filter(c=>!J.cards[c.id]).length,day:null})),pend=()=>a.filter(x=>x.r>0);
+  a.forEach(x=>{if(!x.r)x.day=-1});
+  for(let day=0;day<1500&&pend().length;day++){let q=day===0?Math.max(0,J.newPerDay-(J.log[T]?J.log[T].new:0)):J.newPerDay;
+    while(q>0&&pend().length)for(const x of pend())for(let i=0;i<x.w&&x.r>0&&q>0;i++){x.r--;q--}
+    a.forEach(x=>{if(x.r===0&&x.day===null)x.day=day})}
+  return a}
+function jpProg(){const el=$("#jpProg"),J=S.jp;if(!el)return;if(!JP.decks.length){el.innerHTML="";return}
+  const T=TODAY(),rows=JP.decks.map(d=>{let k=0,l=0;d.cards.forEach(c=>{const s=jpSt(c.id);s==="known"?k++:s==="learn"&&l++});const n=d.cards.length,nw=n-k-l;
+    return `<div class="jdrow" style="${jpAct(d)?"":"opacity:.5"}"><div class="h"><b>${esc(d.n)}</b><span class="note">${n} карт.</span></div><div class="jbar" role="img" aria-label="выучено ${k}, в работе ${l}, новых ${nw}"><i class="k" style="flex:${k}"></i><i class="l" style="flex:${l}"></i><i style="flex:${nw}"></i></div><div class="jlg">выучено ${k} · в работе ${l} · новые ${nw}</div></div>`}).join("");
+  const days=[...Array(14).keys()].map(i=>addDays(T,i-13)),v=days.map(k=>{const l=J.log[k];return l?l.rev+l.new:0}),mx=Math.max(1,...v),tot=v.reduce((a,b)=>a+b,0);
+  const hist=`<div class="jhist" role="img" aria-label="Повторений за 14 дней: ${tot}">${v.map((x,i)=>`<i class="${i===13?"t":x?"on":""}" style="height:${x?Math.max(6,x/mx*100):0}%" title="${ddmm(days[i])}: ${x}"></i>`).join("")}</div>`;
+  const fo=jpFore().map(x=>x.day===-1?"":x.day===null?"":`${esc(x.d.n)} пройдены к ~${dmy(addDays(T,x.day))} при ${J.newPerDay} новых в день`).filter(Boolean);
+  el.innerHTML=`<h2><span class="kj" aria-hidden="true">進捗</span>Прогресс</h2>${rows}<div style="margin-top:16px"><div class="jlg" style="display:flex;justify-content:space-between"><span>Повторений за 14 дней</span><span>${tot}</span></div>${hist}</div>
+    ${fo.length?`<p class="note" style="margin:12px 0 0">${fo.join("<br>")}</p>`:""}
+    <div class="jset"><div><label>Новых в день</label><div class="seg" id="jpNpd">${[5,10,15,20].map(n=>`<button data-n="${n}" aria-pressed="${J.newPerDay===n}">${n}</button>`).join("")}</div></div>
+    <div><label>Колоды в занятиях</label><div class="seg" id="jpDecks">${JP.decks.map(d=>`<button data-id="${esc(d.id)}" aria-pressed="${jpAct(d)}">${esc(d.n)}</button>`).join("")}</div></div></div>`}
+function jpDict(){const el=$("#jpDict");if(!el)return;if(!JP.decks.length){el.innerHTML="";return}
+  el.innerHTML=`<h2><span class="kj" aria-hidden="true">辞書</span>Словарь</h2><input class="jsrch" id="jpQ" type="search" placeholder="Поиск: слово, чтение, перевод" aria-label="Поиск по словарю" value="${esc(JD.q)}" autocomplete="off"><div class="jlist" id="jpList"></div>`;jpList()}
+function jpList(){const el=$("#jpList");if(!el)return;const q=JD.q.trim().toLowerCase(),all=JP.decks.flatMap(d=>d.cards.map(c=>({c,d}))).filter(({c})=>!q||[c.w,c.r,c.k,c.ru,c.on,c.kun].some(x=>x&&String(x).toLowerCase().includes(q))),vis=all.slice(0,JD.lim);
+  const nm={new:"новая",learn:"в работе",known:"выучена"};
+  el.innerHTML=(vis.map(({c,d})=>{const st=jpSt(c.id),o=JD.open===c.id;return `<div class="jd"><button class="jdb" data-id="${esc(c.id)}" aria-expanded="${o}"><i class="dot ${st}" role="img" aria-label="${nm[st]}"></i><span class="w" lang="ja">${esc(c.w||c.k)}${c.r&&c.r!==c.w?`<small>${esc(c.r)}</small>`:""}</span><span class="m">${esc(c.ru)}</span></button>${o?`<div class="jdd">${jpBack(c,d,c.id)}</div>`:""}</div>`}).join("")||`<p class="note" style="margin:8px 0 0">Ничего не найдено.</p>`)+(all.length>vis.length?`<button class="btn ghost sm" data-more style="margin-top:12px;justify-self:center">Показать ещё (${all.length-vis.length})</button>`:"")}
+{const V=$("#v-jp");
+V.addEventListener("click",e=>{const t=e.target;let b;
+  if(b=t.closest("[data-sp]")){e.stopPropagation();const dd=t.closest(".jdd"),id=dd?dd.previousElementSibling.dataset.id:JS&&JS.q[0],o=JPM[id];if(o)jpSay(jpSayText(o.c,o.d,b.dataset.sp));return}
+  if(b=t.closest("#jpDir button")){S.jp.dir=b.dataset.d;save();jpTrain();return}
+  if(b=t.closest("[data-g]")){jpRate(+b.dataset.g);return}
+  if(t.closest("[data-a=flip]")||t.closest("#jpCard:not(.bk)")){jpFlip();return}
+  if(b=t.closest("#jpNpd button")){S.jp.newPerDay=+b.dataset.n;save();JS=null;jpTrain();jpProg();return}
+  if(b=t.closest("#jpDecks button")){const id=b.dataset.id;S.jp.decks[id]=S.jp.decks[id]===false;save();JS=null;jpTrain();jpProg();return}
+  if(b=t.closest(".jdb")){JD.open=JD.open===b.dataset.id?"":b.dataset.id;jpList();return}
+  if(t.closest("[data-more]")){JD.lim+=60;jpList()}});
+V.addEventListener("input",e=>{if(e.target.id==="jpQ"){JD.q=e.target.value;JD.lim=60;JD.open="";jpList()}});
+V.addEventListener("keydown",e=>{if((e.key==="Enter")&&e.target.id==="jpCard"){e.preventDefault();jpFlip()}})}
+const jpKeyOk=e=>!$("#v-jp").hidden&&$("#fz").hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+addEventListener("keydown",e=>{if(!jpKeyOk(e)||!JS||!JS.q.length)return;
+  if(e.key===" "){e.preventDefault();JS.flip?jpRate(2):jpFlip()}else if(JS.flip&&e.key.length===1&&"1234".includes(e.key))jpRate(+e.key-1)});
+addEventListener("keyup",e=>{if(e.key===" "&&jpKeyOk(e))e.preventDefault()});
+function jpLoaded(j){if(!j||!Array.isArray(j.decks))return;const s=JSON.stringify(j);let prev="";try{prev=localStorage.getItem("jp-data")||""}catch(e){}
+  try{localStorage.setItem("jp-data",s)}catch(e){}
+  if(s===prev&&JP.decks.length)return;JP=j;jpIndex();JS=null;if(!$("#v-jp").hidden)renderJp();if(!$("#v-life").hidden)pathPaint()}
+
+/* ---------- путь ---------- */
+let PO=false;
+const pathBest=()=>{let b=0,n=0,p=null;for(const k of Object.keys(S.life.days).sort()){if(!lfOk(S.life.days[k])){n=0;p=null;continue}n=p&&addDays(p,1)===k?n+1:1;p=k;if(n>b)b=n}return b};
+function pathJp(){if(!JP.decks.length)return null;const J=S.jp,T=TODAY();let tot=0,seen=0,kn=0;JP.decks.filter(jpAct).forEach(d=>d.cards.forEach(c=>{tot++;const s=J.cards[c.id];if(s){seen++;if(s.st==="rev"&&s.iv>=21)kn++}}));if(!tot)return null;
+  let rec=0;for(let i=0;i<7;i++){const l=J.log[addDays(T,-i)];rec+=l?l.new:0}const rem=tot-seen;
+  return{tot,seen,kn,eta:rem===0?"done":rec>0?addDays(T,Math.ceil(rem/J.newPerDay)):null}}
+function pathMoney(){const L=S.life,g=+L.goals.money||0;if(!g)return null;const T=TODAY(),p=L.savedLog.filter(x=>x.d>=addDays(T,-30)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);let eta=null;
+  if(L.saved>=g)eta="done";else if(p.length>=2){const a=p[0],b=p[p.length-1],dd=dayDiff(a.d,b.d),rate=dd>0?(b.v-a.v)/dd:0;if(rate>0){const n=Math.ceil((g-L.saved)/rate);if(n<3650)eta=addDays(T,n)}}
+  return{v:L.saved,g,eta}}
+function pathW(){const ws=[...S.life.weights].sort((a,b)=>a.d<b.d?-1:1);if(ws.length<2)return null;const l=ws[ws.length-1];if(l.d<addDays(TODAY(),-30))return null;const f=ws.find(x=>x.d>=addDays(l.d,-30)),days=dayDiff(f.d,l.d);if(!days)return null;
+  const d=Math.round((l.kg-f.kg)*10)/10;return{d,days,s:(d===0?"0":(d<0?"−":"+")+lfNum(Math.abs(d)))+" кг"}}
+const pathEta=(e,m)=>{const T=TODAY(),far=e>addDays(T,365);return m?"~"+MON[+e.slice(5,7)-1]+(far?" "+e.slice(2,4):""):"~"+ddmm(e)+(far?"."+e.slice(2,4):"")};
+function pathPaint(){const el=$("#pathBox");if(!el)return;const T=TODAY(),L=S.life,st=lfStreak(),best=pathBest(),jp=pathJp(),mo=pathMoney(),w=pathW(),def=L.goals.defense,dd=def&&/^\d{4}-\d\d-\d\d$/.test(def)?dayDiff(T,def):null;
+  const ch=[];
+  if(st>0)ch.push(`<span class="pc" title="лучшая серия: ${best} дн"><span class="k" lang="ja">連</span>${st} дн</span>`);
+  if(jp)ch.push(`<span class="pc"><span class="k" lang="ja">日本語</span>${jp.seen}/${jp.tot}<span class="e">· ${jp.eta==="done"?"готово":jp.eta?pathEta(jp.eta):"—"}</span></span>`);
+  if(dd!==null&&dd>=0)ch.push(`<span class="pc"><span class="k" lang="ja">卒論</span>${dd===0?"защита сегодня":"до защиты "+dd+" дн"}</span>`);
+  if(mo)ch.push(`<span class="pc"><span class="k" lang="ja">金</span>${lfNum(mo.v)}/${lfNum(mo.g)} €<span class="e">· ${mo.eta==="done"?"цель достигнута":mo.eta?pathEta(mo.eta,1):"—"}</span></span>`);
+  if(w)ch.push(`<span class="pc"><span class="k" lang="ja">体</span>${w.s}${w.days>=25?"/мес":" за "+w.days+" дн"}</span>`);
+  el.className="path"+(PO?" open":"");
+  el.innerHTML=`<div class="pstrip" id="pStrip" role="button" tabindex="0" aria-expanded="${PO}" aria-controls="pBody" aria-label="Путь: цели и прогнозы"><span class="pk" lang="ja">道</span>${ch.join("")||'<span class="note">задай цели</span>'}<svg class="pchev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></div>
+  <div class="pbody" id="pBody"><div class="pin"><div class="pgrid">
+   <div class="pr"><div class="h"><span><span class="k" lang="ja">連</span>Серия</span><b>${st} дн · лучшая ${best}</b></div><div class="m">Подряд засчитанных дней (нужно отметок за день: ${LF.dayDoneAt}).</div></div>
+   <div class="pr"><div class="h"><span><span class="k" lang="ja">日本語</span>Японский</span><b>${jp?`пройдено ${jp.seen} из ${jp.tot} · выучено ${jp.kn}`:"—"}</b></div><div class="m">Прогноз: оставшиеся новые карточки ÷ новых в день (${S.jp.newPerDay}), если за последние 7 дней были новые карточки.</div></div>
+   <div class="pr"><div class="h"><label for="pDef" style="margin:0"><span class="k" lang="ja">卒論</span>Защита диплома</label><input id="pDef" type="date" value="${esc(def||"")}" aria-label="Дата защиты"></div><div class="m">${dd===null?"Укажи дату защиты или сдачи, чтобы видеть обратный отсчёт.":dd<0?"Дата уже прошла.":"Осталось "+dd+" дн."}</div></div>
+   <div class="pr"><div class="h"><label for="pMon" style="margin:0"><span class="k" lang="ja">金</span>Цель, €</label><input id="pMon" type="number" min="0" step="10" inputmode="decimal" value="${+L.goals.money||""}" placeholder="например 1000" aria-label="Денежная цель, евро"></div><div class="m">Отложено ${lfNum(L.saved)} €. Прогноз по среднему росту «Отложено» за последние 30 дней, нужно минимум две записи в разные дни.</div></div>
+   <div class="pr"><div class="h"><span><span class="k" lang="ja">体</span>Вес</span><b>${w?w.s+" за "+w.days+" дн":"—"}</b></div><div class="m">Только изменение за последние 30 дней, без цели и оценок.</div></div>
+  </div></div></div>`}
+{const E=$("#pathBox");
+const tg=()=>{PO=!PO;E.classList.toggle("open",PO);const s=$("#pStrip");s&&s.setAttribute("aria-expanded",PO)};
+E.addEventListener("click",e=>{if(e.target.closest("#pStrip"))tg()});
+E.addEventListener("keydown",e=>{if(e.target.id==="pStrip"&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tg()}});
+E.addEventListener("change",e=>{const t=e.target,G=S.life.goals;if(t.id==="pDef")G.defense=t.value||"";else if(t.id==="pMon")G.money=Math.max(0,+String(t.value).replace(",",".")||0);else return;save();pathPaint()})}
+
+/* ---------- фокус 集中 ---------- */
+let FZT=null,FZA=false;
+const fzEl=$("#fz"),fzMs=f=>f.paused?f.acc:f.acc+Math.max(0,Date.now()-f.start);
+const fzFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function fzOpen(){const f=S.life.focus;if(f){fzShow();return}
+  const sh=$("#sheet");sh.hidden=false;sh.innerHTML=`<div class="shin" role="dialog" aria-label="Фокус"><div class="row between"><h2><span class="kj kj-i" aria-hidden="true">集中</span>Фокус</h2><button class="btn ghost sm" data-z="x">Отмена</button></div><p class="note" style="margin:0">Блок для диплома. Выбери длину, остальное закрой.</p><div class="opts">${[25,60,90].map(m=>`<button data-m="${m}">${m}<small>минут</small></button>`).join("")}</div></div>`}
+$("#sheet").addEventListener("click",e=>{const sh=$("#sheet"),b=e.target.closest("[data-m]");
+  if(b){const m=+b.dataset.m;S.life.focus={start:Date.now(),dur:m,paused:null,acc:0,d:TODAY()};save();sh.hidden=true;fzShow();if(!$("#v-life").hidden)lifePaint();return}
+  if(e.target===sh||e.target.closest("[data-z=x]"))sh.hidden=true});
+function fzShow(){const f=S.life.focus;if(!f)return;FZA=false;fzEl.hidden=false;document.body.classList.add("nos");fzDraw();clearInterval(FZT);FZT=setInterval(fzTick,250)}
+function fzDraw(){const f=S.life.focus;if(!f)return;const ms=fzMs(f),tot=f.dur*6e4,ask=FZA&&ms>=20*6e4;
+  fzEl.innerHTML=`<div class="fzin"><div class="fzk" lang="ja">集中</div><div class="ensow fzr">${enso(Math.max(.001,1-ms/tot))}<div class="fzc"><div class="fzt" id="fzT" role="timer">${fzFmt(tot-ms)}</div><div class="note">Диплом · ${f.dur} мин${f.paused?" · пауза":""}</div></div></div>
+   ${FZA?`<div class="fzb"><p style="margin:0 0 10px;font-weight:500">Засчитать блок?</p><div class="row" style="justify-content:center"><button class="btn" data-z="y">Да</button><button class="btn ghost" data-z="n">Нет</button><button class="btn ghost" data-z="b">Назад</button></div></div>`
+   :`<div class="row fzb"><button class="btn ghost" data-z="p">${f.paused?"Продолжить":"Пауза"}</button><button class="btn ghost" data-z="s">Стоп</button></div>`}</div>`}
+function fzTick(){const f=S.life.focus;if(!f){fzClose();return}const ms=fzMs(f),tot=f.dur*6e4;if(ms>=tot){fzFinish(true);return}
+  const t=$("#fzT");if(t)t.textContent=fzFmt(tot-ms);const fr=Math.max(.001,1-ms/tot);const a=fzEl.querySelector(".ea"),b=fzEl.querySelector(".eb");a&&a.setAttribute("stroke-dasharray",(fr*88).toFixed(2)+" 100");b&&b.setAttribute("stroke-dasharray",(fr*85).toFixed(2)+" 100")}
+function fzClose(){clearInterval(FZT);FZT=null;fzEl.hidden=true;fzEl.innerHTML="";document.body.classList.remove("nos")}
+function fzFinish(ok){const f=S.life.focus;S.life.focus=null;fzClose();FZA=false;if(!f){return}
+  if(ok){const k=f.d&&f.d<=TODAY()?f.d:TODAY(),r=lfRec(k),x=LF.marks.find(m=>m.k==="diploma"),mx=x?x.max:3;
+    if((r.m.diploma||0)<mx){r.m.diploma=(r.m.diploma||0)+1;hap("success");toast("<b>Блок диплома засчитан</b>")}else toast("Фокус завершён, дневной лимит блоков уже набран")}
+  save();if(!$("#v-life").hidden)lifePaint()}
+fzEl.addEventListener("click",e=>{const b=e.target.closest("[data-z]");const f=S.life.focus;if(!b||!f)return;const z=b.dataset.z;
+  if(z==="p"){if(f.paused){f.start=Date.now();f.paused=null}else{f.acc=fzMs(f);f.paused=Date.now()}save();fzDraw()}
+  else if(z==="s"){if(fzMs(f)>=20*6e4){if(!f.paused){f.acc=fzMs(f);f.paused=Date.now();save()}FZA=true;fzDraw()}else fzFinish(false)}
+  else if(z==="y")fzFinish(true);else if(z==="n")fzFinish(false);
+  else if(z==="b"){FZA=false;if(f.paused){f.start=Date.now();f.paused=null;save()}fzDraw()}});
+/* вернуться в таймер после закрытия приложения: засчитать закончившийся или показать идущий */
+function fzBoot(){const f=S.life.focus;if(!f)return;if(fzMs(f)>=f.dur*6e4){fzFinish(true);return}if(fzEl.hidden)fzShow()}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.life.focus)fzTick()});
 
 
 /* ---------- старт ---------- */
@@ -365,7 +545,7 @@ function trCoords(el){if(!S.best.coords)S.best.coords=0;const or=S.coOr||"w";
 })();
 /* данные из папки data рядом с приложением: шахматные задачи и план жизни */
 (async()=>{const j=u=>fetch(u+"?v="+TODAY(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
-  const [ch,lf]=await Promise.all([j("data/chess.json"),j("data/life.json")]);
+  const [ch,lf,jp]=await Promise.all([j("data/chess.json"),j("data/life.json"),j("data/jp.json")]);jpLoaded(jp);
   if(lf&&Array.isArray(lf.marks)&&lf.week&&lf.shiftDay&&lf.weekNorms&&lf.dayDoneAt){LF=lf;if(!$("#v-life").hidden)lifePaint()}
   if(Array.isArray(ch))ch.forEach(p=>{if(p&&p.fen&&p.t&&!POOL.some(q=>q.fen===p.fen))POOL.push({m:+p.m||1,fen:String(p.fen),t:p.t})})})();
 
