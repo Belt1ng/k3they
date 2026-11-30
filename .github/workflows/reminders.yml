@@ -1,0 +1,71 @@
+name: "Напоминания бота"
+
+on:
+  schedule:
+    # morning 07:45 Bratislava: CET (UTC+1) and CEST (UTC+2)
+    - cron: "45 6 * * *"
+    - cron: "45 5 * * *"
+    # evening 22:30 Bratislava
+    - cron: "30 21 * * *"
+    - cron: "30 20 * * *"
+    # weekly, Sunday 20:00 Bratislava
+    - cron: "0 19 * * 0"
+    - cron: "0 18 * * 0"
+    # weigh, Monday 08:00 Bratislava
+    - cron: "0 7 * * 1"
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "Какое напоминание отправить"
+        required: true
+        type: choice
+        options:
+          - morning
+          - evening
+          - weekly
+          - weigh
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Отправить напоминание
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_KIND: ${{ github.event.inputs.kind }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            kind="$INPUT_KIND"
+            off=""
+          else
+            case "$SCHEDULE" in
+              "45 6 * * *")  kind=morning off=+60 ;;
+              "45 5 * * *")  kind=morning off=+120 ;;
+              "30 21 * * *") kind=evening off=+60 ;;
+              "30 20 * * *") kind=evening off=+120 ;;
+              "0 19 * * 0")  kind=weekly off=+60 ;;
+              "0 18 * * 0")  kind=weekly off=+120 ;;
+              "0 7 * * 1")   kind=weigh off=+60 ;;
+              "0 6 * * 1")   kind=weigh off=+120 ;;
+              *) echo "Неизвестное расписание: $SCHEDULE"; exit 1 ;;
+            esac
+          fi
+          if [ -n "$off" ]; then
+            node scripts/remind.mjs "$kind" "--expect-offset=$off"
+          else
+            node scripts/remind.mjs "$kind"
+          fi
