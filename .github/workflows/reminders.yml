@@ -1,19 +1,15 @@
 name: "Напоминания бота"
 
+# GitHub часто опаздывает или пропускает запуски по расписанию, особенно в :00 и :30.
+# Поэтому запуск каждые ~15 минут внутри окон (минуты 2/17/32/47), а скрипт сам решает,
+# что пора отправить, и помнит в кэше Actions, что уже ушло сегодня — без дублей.
+# Окна по Братиславе: утро 7:40–9:30, вечер 22:25–24:00, итог недели вс 19:55–21:30.
+# UTC-часы покрывают и зимнее (UTC+1), и летнее (UTC+2) время.
 on:
   schedule:
-    # morning 07:45 Bratislava: CET (UTC+1) and CEST (UTC+2)
-    - cron: "45 6 * * *"
-    - cron: "45 5 * * *"
-    # evening 22:30 Bratislava
-    - cron: "30 21 * * *"
-    - cron: "30 20 * * *"
-    # weekly, Sunday 20:00 Bratislava
-    - cron: "0 19 * * 0"
-    - cron: "0 18 * * 0"
-    # weigh, Monday 08:00 Bratislava
-    - cron: "0 7 * * 1"
-    - cron: "0 6 * * 1"
+    - cron: "2,17,32,47 5-8 * * *"
+    - cron: "2,17,32,47 20-22 * * *"
+    - cron: "2,17,32,47 17-20 * * 0"
   workflow_dispatch:
     inputs:
       kind:
@@ -25,15 +21,32 @@ on:
           - evening
           - weekly
           - weigh
+          - auto
 
 permissions:
   contents: read
 
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
 jobs:
   remind:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+
+      - name: Дата по Братиславе
+        id: d
+        run: echo "date=$(TZ=Europe/Bratislava date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Что уже отправлено сегодня
+        uses: actions/cache/restore@v4
+        with:
+          path: .sent
+          key: sent-${{ steps.d.outputs.date }}-${{ github.run_id }}
+          restore-keys: sent-${{ steps.d.outputs.date }}-
 
       - uses: actions/setup-node@v4
         with:
@@ -42,30 +55,17 @@ jobs:
       - name: Отправить напоминание
         env:
           EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           INPUT_KIND: ${{ github.event.inputs.kind }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            kind="$INPUT_KIND"
-            off=""
-          else
-            case "$SCHEDULE" in
-              "45 6 * * *")  kind=morning off=+60 ;;
-              "45 5 * * *")  kind=morning off=+120 ;;
-              "30 21 * * *") kind=evening off=+60 ;;
-              "30 20 * * *") kind=evening off=+120 ;;
-              "0 19 * * 0")  kind=weekly off=+60 ;;
-              "0 18 * * 0")  kind=weekly off=+120 ;;
-              "0 7 * * 1")   kind=weigh off=+60 ;;
-              "0 6 * * 1")   kind=weigh off=+120 ;;
-              *) echo "Неизвестное расписание: $SCHEDULE"; exit 1 ;;
-            esac
-          fi
-          if [ -n "$off" ]; then
-            node scripts/remind.mjs "$kind" "--expect-offset=$off"
-          else
-            node scripts/remind.mjs "$kind"
-          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then kind="$INPUT_KIND"; else kind=auto; fi
+          node scripts/remind.mjs "$kind"
+
+      - name: Запомнить отправленное
+        if: always() && hashFiles('.sent/sent.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .sent
+          key: sent-${{ steps.d.outputs.date }}-${{ github.run_id }}
