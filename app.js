@@ -18,6 +18,7 @@ let S=blank();
 try{const l=localStorage.getItem(KEY);if(l)S=fix(JSON.parse(l))}catch(e){}
 const tidy=()=>{const L=S.life=S.life&&typeof S.life==="object"?S.life:{};if(!L.days||typeof L.days!=="object"||Array.isArray(L.days))L.days={};if(!Array.isArray(L.weights))L.weights=[];L.weights=L.weights.filter(x=>x&&typeof x.d==="string"&&+x.kg>0);if(!L.weeks||typeof L.weeks!=="object"||Array.isArray(L.weeks))L.weeks={};L.saved=+L.saved||0;if(!L.goals||typeof L.goals!=="object"||Array.isArray(L.goals))L.goals={};if(!Array.isArray(L.savedLog))L.savedLog=[];L.savedLog=L.savedLog.filter(x=>x&&typeof x.d==="string"&&isFinite(x.v));if(!L.savedLog.length&&L.saved>0)L.savedLog.push({d:TODAY(),v:L.saved});if(!L.focus||typeof L.focus!=="object"||!(L.focus.dur>0))L.focus=null;
   const J=S.jp=S.jp&&typeof S.jp==="object"&&!Array.isArray(S.jp)?S.jp:{};if(!J.cards||typeof J.cards!=="object"||Array.isArray(J.cards))J.cards={};J.newPerDay=+J.newPerDay>0?Math.min(100,Math.round(+J.newPerDay)):10;if(!J.decks||typeof J.decks!=="object")J.decks={"n5-vocab":true,"n5-kanji":true};if(J.dir!=="ru-jp")J.dir="jp-ru";if(!J.log||typeof J.log!=="object"||Array.isArray(J.log))J.log={};
+  if(!J.course||typeof J.course!=="object"||Array.isArray(J.course))J.course={};if(!J.course.done||typeof J.course.done!=="object"||Array.isArray(J.course.done))J.course.done={};J.course.cur=String(J.course.cur||"");if(!["course","review","dict"].includes(J.view))J.view="course";if(typeof J.furi!=="boolean")J.furi=true;
   if(!S.days||typeof S.days!=="object")S.days={};if(!S.solved||typeof S.solved!=="object")S.solved={};if(!S.best||typeof S.best!=="object")S.best={};if(!S.mode||typeof S.mode!=="object")S.mode={};if(!MODES.some(m=>m[0]===S.mode.chess))S.mode.chess="endless"};tidy();
 const day=()=>{const k=TODAY(),d=S.days[k]||(S.days[k]={chess:0});d.chess=d.chess||0;return d};
 let dbRef=null,saveT=null,writing=false,again=false;
@@ -221,7 +222,7 @@ const jpSayText=(c,d,k)=>d.kind==="kanji"?(c.ex&&c.ex[0]?c.ex[0][1]:c.k):k==="e"
 function jpVoices(){try{JV=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang))||null}catch(e){JV=null}document.documentElement.toggleAttribute("data-tts",!!JV)}
 try{if("speechSynthesis"in window){jpVoices();speechSynthesis.addEventListener("voiceschanged",jpVoices)}}catch(e){}
 function jpSay(t){if(!JV||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.voice=JV;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
-function renderJp(){const J=S.jp;if(!$("#jpTrain"))return;if(!JS||JS.T!==TODAY())jpBuild();else JS.t0=Date.now();JD.open="";jpTrain();jpProg();jpDict()}
+function renderJp(){const J=S.jp;if(!$("#jpTrain"))return;if(!JS||JS.T!==TODAY())jpBuild();else JS.t0=Date.now();JD.open="";jpTrain();jpProg();jpDict();jpView()}
 function jpTrain(anim){const el=$("#jpTrain"),J=S.jp;if(!el)return;
   if(!JP.decks.length){el.innerHTML=`<p class="muted" style="margin:0">Словарь загружается…</p>`;return}
   if(!JS||JS.T!==TODAY())jpBuild();
@@ -278,7 +279,7 @@ V.addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("[data-more]")){JD.lim+=60;jpList()}});
 V.addEventListener("input",e=>{if(e.target.id==="jpQ"){JD.q=e.target.value;JD.lim=60;JD.open="";jpList()}});
 V.addEventListener("keydown",e=>{if((e.key==="Enter")&&e.target.id==="jpCard"){e.preventDefault();jpFlip()}})}
-const jpKeyOk=e=>!$("#v-jp").hidden&&$("#fz").hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+const jpKeyOk=e=>!$("#v-jp").hidden&&S.jp.view==="review"&&$("#lp").hidden&&$("#fz").hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
 addEventListener("keydown",e=>{if(!jpKeyOk(e)||!JS||!JS.q.length)return;
   if(e.key===" "){e.preventDefault();JS.flip?jpRate(2):jpFlip()}else if(JS.flip&&e.key.length===1&&"1234".includes(e.key))jpRate(+e.key-1)});
 addEventListener("keyup",e=>{if(e.key===" "&&jpKeyOk(e))e.preventDefault()});
@@ -301,7 +302,9 @@ const pathEta=(e,m)=>{const T=TODAY(),far=e>addDays(T,365);return m?"~"+MON[+e.s
 function pathPaint(){const el=$("#pathBox");if(!el)return;const T=TODAY(),L=S.life,st=lfStreak(),best=pathBest(),jp=pathJp(),mo=pathMoney(),w=pathW(),def=L.goals.defense,dd=def&&/^\d{4}-\d\d-\d\d$/.test(def)?dayDiff(T,def):null;
   const ch=[];
   if(st>0)ch.push(`<span class="pc" title="лучшая серия: ${best} дн"><span class="k" lang="ja">連</span>${st} дн</span>`);
-  if(jp)ch.push(`<span class="pc"><span class="k" lang="ja">日本語</span>${jp.seen}/${jp.tot}<span class="e">· ${jp.eta==="done"?"готово":jp.eta?pathEta(jp.eta):"—"}</span></span>`);
+  const cr=crStat();
+  if(cr)ch.push(`<span class="pc"><span class="k" lang="ja">日本語</span>урок ${cr.nd}/${cr.tot}${cr.eta?`<span class="e">· ${cr.eta==="done"?"готово":pathEta(cr.eta)}</span>`:""}</span>`);
+  else if(jp)ch.push(`<span class="pc"><span class="k" lang="ja">日本語</span>${jp.seen}/${jp.tot}<span class="e">· ${jp.eta==="done"?"готово":jp.eta?pathEta(jp.eta):"—"}</span></span>`);
   if(dd!==null&&dd>=0)ch.push(`<span class="pc"><span class="k" lang="ja">卒論</span>${dd===0?"защита сегодня":"до защиты "+dd+" дн"}</span>`);
   if(mo)ch.push(`<span class="pc"><span class="k" lang="ja">金</span>${lfNum(mo.v)}/${lfNum(mo.g)} €<span class="e">· ${mo.eta==="done"?"цель достигнута":mo.eta?pathEta(mo.eta,1):"—"}</span></span>`);
   if(w)ch.push(`<span class="pc"><span class="k" lang="ja">体</span>${w.s}${w.days>=25?"/мес":" за "+w.days+" дн"}</span>`);
@@ -309,7 +312,8 @@ function pathPaint(){const el=$("#pathBox");if(!el)return;const T=TODAY(),L=S.li
   el.innerHTML=`<div class="pstrip" id="pStrip" role="button" tabindex="0" aria-expanded="${PO}" aria-controls="pBody" aria-label="Путь: цели и прогнозы"><span class="pk" lang="ja">道</span>${ch.join("")||'<span class="note">задай цели</span>'}<svg class="pchev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></div>
   <div class="pbody" id="pBody"><div class="pin"><div class="pgrid">
    <div class="pr"><div class="h"><span><span class="k" lang="ja">連</span>Серия</span><b>${st} дн · лучшая ${best}</b></div><div class="m">Подряд засчитанных дней (нужно отметок за день: ${LF.dayDoneAt}).</div></div>
-   <div class="pr"><div class="h"><span><span class="k" lang="ja">日本語</span>Японский</span><b>${jp?`пройдено ${jp.seen} из ${jp.tot} · выучено ${jp.kn}`:"—"}</b></div><div class="m">Прогноз: оставшиеся новые карточки ÷ новых в день (${S.jp.newPerDay}), если за последние 7 дней были новые карточки.</div></div>
+   ${cr?`<div class="pr"><div class="h"><span><span class="k" lang="ja">課</span>Курс</span><b>пройдено ${cr.nd} из ${cr.tot} ${plRu(cr.tot,["урока","уроков","уроков"])}</b></div><div class="m">Прогноз по темпу уроков за последние 14 дней, нужно минимум два пройденных урока.</div></div>`:""}
+   <div class="pr"><div class="h"><span><span class="k" lang="ja">日本語</span>Повторение</span><b>${jp?`пройдено ${jp.seen} из ${jp.tot} · выучено ${jp.kn}`:"—"}</b></div><div class="m">Прогноз: оставшиеся новые карточки ÷ новых в день (${S.jp.newPerDay}), если за последние 7 дней были новые карточки.</div></div>
    <div class="pr"><div class="h"><label for="pDef" style="margin:0"><span class="k" lang="ja">卒論</span>Защита диплома</label><input id="pDef" type="date" value="${esc(def||"")}" aria-label="Дата защиты"></div><div class="m">${dd===null?"Укажи дату защиты или сдачи, чтобы видеть обратный отсчёт.":dd<0?"Дата уже прошла.":"Осталось "+dd+" дн."}</div></div>
    <div class="pr"><div class="h"><label for="pMon" style="margin:0"><span class="k" lang="ja">金</span>Цель, €</label><input id="pMon" type="number" min="0" step="10" inputmode="decimal" value="${+L.goals.money||""}" placeholder="например 1000" aria-label="Денежная цель, евро"></div><div class="m">Отложено ${lfNum(L.saved)} €. Прогноз по среднему росту «Отложено» за последние 30 дней, нужно минимум две записи в разные дни.</div></div>
    <div class="pr"><div class="h"><span><span class="k" lang="ja">体</span>Вес</span><b>${w?w.s+" за "+w.days+" дн":"—"}</b></div><div class="m">Только изменение за последние 30 дней, без цели и оценок.</div></div>
@@ -350,6 +354,167 @@ fzEl.addEventListener("click",e=>{const b=e.target.closest("[data-z]");const f=S
 function fzBoot(){const f=S.life.focus;if(!f)return;if(fzMs(f)>=f.dur*6e4){fzFinish(true);return}if(fzEl.hidden)fzShow()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.life.focus)fzTick()});
 
+
+/* ---------- курс 課 ---------- */
+const CRS={idx:null,units:{}};
+const crRead=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const crOkUnit=d=>!!d&&Array.isArray(d.lessons)&&d.lessons.some(l=>l&&typeof l.id==="string");
+const KANJI=/[一-鿿々]/;
+/* [漢字|かんじ] -> ruby, всё остальное экранируется */
+function fg(s){s=String(s??"");let o="",i=0,m;const re=/\[([^|\]]+)\|([^\]]+)\]/g;while((m=re.exec(s))){o+=esc(s.slice(i,m.index))+`<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`;i=m.index+m[0].length}return o+esc(s.slice(i))}
+const fgS=s=>String(s??"").replace(/\[([^|\]]+)\|([^\]]+)\]/g,"$2");
+const fgN=s=>fg(s).replace(/\n/g,"<br>");
+const plRu=(n,a)=>{const m=n%100,k=n%10;return m>10&&m<20?a[2]:k===1?a[0]:k>1&&k<5?a[1]:a[2]};
+const shuf=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+const crFuri=()=>document.documentElement.classList.toggle("nofuri",S.jp.furi===false);
+function crInit(){const i=crRead("course-index");if(i&&Array.isArray(i.units)){CRS.idx=i;i.units.forEach(u=>{const d=crRead("course-"+u.id);if(crOkUnit(d))CRS.units[u.id]=d})}}
+const crAll=()=>{const out=[];(CRS.idx?CRS.idx.units:[]).forEach(u=>{const d=CRS.units[u.id];(d?d.lessons:[]).filter(l=>l&&typeof l.id==="string").forEach(l=>out.push({l,u}))});return out};
+const crTotal=()=>CRS.idx?CRS.idx.units.reduce((a,u)=>a+(CRS.units[u.id]?CRS.units[u.id].lessons.filter(l=>l&&l.id).length:3),0):0;
+const crLvl=()=>String((CRS.idx&&CRS.idx.level)||"A1").split("·")[0].trim();
+/* прогресс для полосы «道»: eta по урокам за последние 14 дней */
+function crStat(){if(!CRS.idx)return null;const all=crAll();if(!all.length)return null;const done=S.jp.course.done,T=TODAY(),dn=all.filter(x=>done[x.l.id]),nd=dn.length,tot=Math.max(crTotal(),nd);
+  const rec=dn.map(x=>done[x.l.id].d).filter(d=>d>=addDays(T,-14)&&d<=T).sort();let eta=null;
+  if(nd>=tot)eta="done";else if(rec.length>=2){const span=Math.min(14,Math.max(7,dayDiff(rec[0],T)+1)),n=Math.ceil((tot-nd)/(rec.length/span));if(n<3650)eta=addDays(T,n)}
+  return{nd,tot,eta}}
+const CR_ROW=88,CR_XS=[14,30,46,30];
+function crsPaint(){const el=$("#jpCourse");if(!el)return;crFuri();
+  if(!CRS.idx){el.innerHTML=`<div class="card"><p class="muted" style="margin:0">Курс загружается…</p></div>`;return}
+  const all=crAll(),done=S.jp.course.done,isD=x=>!!done[x.l.id],nd=all.filter(isD).length,tot=Math.max(crTotal(),nd),nxt=all.find(x=>!isD(x)),fo=S.jp.furi!==false;
+  const top=`<div class="cscont"><div class="row between"><div><span class="kj" aria-hidden="true">課程</span><b class="cstat">${nxt?`Урок ${nd+1} из ${tot}`:`Пройдено ${nd} из ${tot}`} · ${esc(crLvl())}</b></div><button class="btn ghost sm" data-c="furi" aria-pressed="${fo}">Фуригана: ${fo?"вкл":"выкл"}</button></div>
+    <div class="bar" role="img" aria-label="Пройдено ${nd} из ${tot}"><b class="ok" style="width:${tot?nd/tot*100:0}%"></b></div>
+    ${nxt?`<button class="btn cgo" data-c="les" data-id="${esc(nxt.l.id)}">Продолжить<small>${esc(nxt.l.n||"")}</small></button>`:`<p class="note" style="margin:0">Все доступные уроки пройдены. Новые появятся позже.</p>`}</div>`;
+  const units=CRS.idx.units.map((u,ui)=>{const ls=all.filter(x=>x.u===u),dn=ls.filter(isD).length;
+    const head=`<div class="cuh"><span class="cseal" aria-hidden="true">${String(ui+1).padStart(2,"0")}</span><div class="cut"><h3>${esc(u.n)}</h3><div class="cjp ja" lang="ja">${esc(u.jp||"")}</div></div></div><p class="cgoal">${esc(u.goal||"")}</p>`;
+    if(!ls.length)return `<section class="cunit soon" aria-label="${esc(u.n)}">${head}<div class="csoon"><span lang="ja">準備中</span>Скоро</div></section>`;
+    const pts=ls.map((x,i)=>[CR_XS[i%4],i*CR_ROW+CR_ROW/2]);let svg="";
+    pts.forEach((p,i)=>{if(i){const q=pts[i-1],m=(q[1]+p[1])/2;svg+=`<path d="M${q[0]} ${q[1]}C${q[0]} ${m} ${p[0]} ${m} ${p[0]} ${p[1]}" class="${isD(ls[i-1])?"d":""}" vector-effect="non-scaling-stroke"/>`}});
+    const nodes=ls.map((x,i)=>{const gi=all.indexOf(x),d=done[x.l.id],open=gi===0||isD(all[gi-1]),st=d?"done":open?"cur":"lock",first=nxt===x,nw=(x.l.words||[]).length;
+      return `<button class="cn ${st}${first?" first":""}" style="left:${pts[i][0]}%;top:${i*CR_ROW+(CR_ROW-56)/2}px" data-c="les" data-id="${esc(x.l.id)}" aria-label="Урок ${i+1}: ${esc(x.l.n||"")}${d?", пройден":st==="lock"?", закрыт":""}">${d?'<span lang="ja">済</span>':i+1}</button>
+      <button class="cnl ${st==="lock"?"lock":""}" style="left:calc(${pts[i][0]}% + 40px);top:${i*CR_ROW+(CR_ROW-44)/2}px" data-c="les" data-id="${esc(x.l.id)}" tabindex="-1" aria-hidden="true"><b>${esc(x.l.n||"")}</b><small>${d?"済 · "+d.acc+"%":nw+" "+plRu(nw,["слово","слова","слов"])}</small></button>`}).join("");
+    return `<section class="cunit" aria-label="${esc(u.n)}">${head}<div class="cup"><div class="bar"><b class="ok" style="width:${dn/ls.length*100}%"></b></div><span>${dn}/${ls.length} ${plRu(ls.length,["урок","урока","уроков"])}</span></div>
+      <div class="cpath" style="height:${ls.length*CR_ROW}px"><svg viewBox="0 0 100 ${ls.length*CR_ROW}" preserveAspectRatio="none" style="height:${ls.length*CR_ROW}px" aria-hidden="true">${svg}</svg>${nodes}</div></section>`}).join("");
+  el.innerHTML=top+units}
+function jpView(){const v=S.jp.view;$$("#jpSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#jpCourse").hidden=v!=="course";$("#jpTrain").hidden=$("#jpProg").hidden=v!=="review";$("#jpDict").hidden=v!=="dict";crFuri();if(v==="course")crsPaint()}
+function crsOpen(id){const all=crAll(),i=all.findIndex(x=>x.l.id===id);if(i<0)return;const done=S.jp.course.done;
+  if(i===0||done[id]||done[all[i-1].l.id]){lpOpen(id);return}
+  crAsk("Пропустить вперёд?","Предыдущие уроки ещё не пройдены. Всё равно начать этот?","Начать","Отмена",()=>lpOpen(id))}
+function crAsk(title,text,yes,no,cb){const s=$("#csheet");s.hidden=false;s._cb=cb;s.innerHTML=`<div class="shin" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p class="muted" style="margin:0">${esc(text)}</p><div class="row"><button class="btn" data-q="y">${esc(yes)}</button><button class="btn ghost" data-q="n">${esc(no)}</button></div></div>`}
+function crSheet(html){const s=$("#csheet");s.hidden=false;s._cb=null;s.innerHTML=`<div class="shin" role="dialog" style="max-height:80vh;overflow:auto">${html}<button class="btn ghost" data-q="n">Закрыть</button></div>`}
+$("#csheet").addEventListener("click",e=>{const s=$("#csheet"),b=e.target.closest("[data-q]");if(b){const cb=s._cb;s.hidden=true;if(b.dataset.q==="y"&&cb)cb();return}if(e.target===s)s.hidden=true});
+{const V=$("#v-jp");
+V.addEventListener("click",e=>{const t=e.target,b=t.closest("#jpSeg button,[data-c]");if(!b)return;
+  if(b.closest("#jpSeg")){S.jp.view=b.dataset.v;save();jpView();return}
+  const c=b.dataset.c;if(c==="les")crsOpen(b.dataset.id);else if(c==="furi"){S.jp.furi=S.jp.furi===false;save();crsPaint()}})}
+
+/* ----- плеер урока ----- */
+let LP=null;
+const LP_KIK={choose:"Переведи",pairs:"Найди пары",gap:"Вставь пропущенное",order:"Составь предложение",listen:"Послушай",dialog:"Вопрос по диалогу",tf:"Верно ли перевод?"};
+const exOk=e=>{if(!e||typeof e!=="object")return false;const o=e.o,A=Array.isArray,okA=A(o)&&o.length>=2&&Number.isInteger(e.a)&&e.a>=0&&e.a<o.length;
+  switch(e.t){case"choose":return okA&&!!e.q;case"listen":return okA&&!!e.say;case"dialog":return okA&&!!e.q;case"gap":return okA&&typeof e.jp==="string"&&e.jp.includes("＿");
+    case"pairs":return A(e.p)&&e.p.length>=2&&e.p.every(p=>A(p)&&p.length>=2);case"order":return A(e.tiles)&&e.tiles.length>0;case"tf":return typeof e.jp==="string"&&typeof e.a==="boolean"}return false};
+function lpOpen(id){const x=crAll().find(y=>y.l.id===id);if(!x)return;const L=x.l;
+  if(!Object.keys(JPM).length&&(L.words||[]).length){toast("Словарь загружается…");return}
+  const words=(L.words||[]).map(i=>JPM[i]&&JPM[i].c?Object.assign({id:i},JPM[i].c):null).filter(Boolean),extra=(L.extra||[]).filter(w=>w&&w.w&&w.ru).map(w=>({w:w.w,r:w.r||w.w,ru:w.ru,pos:w.pos||"",ex:w.ex,exr:w.exr,exru:w.exru,extra:true})),all=[...words,...extra];
+  const hasD=L.dialog&&Array.isArray(L.dialog.lines)&&L.dialog.lines.length,steps=[];
+  all.forEach((w,i)=>steps.push({k:"w",w,n:i+1,m:all.length}));if(hasD)steps.push({k:"dlg"});
+  (L.grammar||[]).forEach(g=>g&&steps.push({k:"gr",g}));(L.ex||[]).filter(exOk).forEach(e=>steps.push({k:"ex",e}));
+  LP={x,L,steps,i:0,words:all,srs:words,sec:0,last:Date.now(),ok:0,tot:0,tok:0,X:null,fin:null,tr:false};
+  crFuri();document.body.classList.add("nos");const el=$("#lp");el.hidden=false;el.className="lp";
+  el.innerHTML=`<div class="lpin"><div class="lph"><button data-l="x" aria-label="Закрыть">✕</button><div class="lpbar" role="progressbar" aria-label="Прогресс урока"><b id="lpBar" style="width:0%"></b></div><button class="lpff" data-l="furi" lang="ja" aria-label="Фуригана" aria-pressed="${S.jp.furi!==false}">ふ</button></div><div class="lpb" id="lpb"></div><div class="lpfoot" id="lpfoot"></div></div><div class="lfb" id="lfb" aria-live="polite"></div>`;
+  lpPaint()}
+function lpStop(){if(LP)LP.tok++;try{speechSynthesis.cancel()}catch(e){}}
+function lpClose(){lpStop();LP=null;const el=$("#lp");el.hidden=true;el.innerHTML="";document.body.classList.remove("nos");if(!$("#v-jp").hidden)jpView()}
+function lpAdv(){const n=Date.now();LP.sec+=Math.min(60,(n-LP.last)/1000);LP.last=n}
+function crSay(t,end,pitch){if(!JV||!t){end&&end();return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.voice=JV;u.rate=.85;if(pitch)u.pitch=pitch;if(end){u.onend=end;u.onerror=end}speechSynthesis.speak(u)}catch(e){end&&end()}}
+const lpUnder=()=>LP.steps.length?LP.i/LP.steps.length*100:0;
+function lpPaint(){const el=$("#lp");lpStop();el.classList.remove("fb");const fb=$("#lfb");fb.classList.remove("on");fb.innerHTML="";
+  const s=LP.steps[LP.i];$("#lpBar").style.width=lpUnder()+"%";if(!s){lpResult();return}
+  const b=$("#lpb"),f=$("#lpfoot");let h="",ft=`<button class="btn lpgo" data-l="next">Дальше</button>`;LP.X={};
+  if(s.k==="w")h=lpWord(s);else if(s.k==="dlg")h=lpDlg();else if(s.k==="gr")h=lpGram(s);
+  else{h=lpEx(s);if(s.e.t==="gap"||s.e.t==="order")ft=`<button class="btn lpgo" data-l="check" disabled>Проверить</button>`;else ft=""}
+  b.innerHTML=h;f.innerHTML=ft;b.scrollTop=0;
+  if(s.k==="ex"&&s.e.t==="listen"&&JV)setTimeout(()=>{if(LP&&LP.steps[LP.i]===s)jpSay(fgS(s.e.say))},350)}
+function lpWord(s){const w=s.w,hk=KANJI.test(w.w)&&w.r&&w.r!==w.w,len=[...w.w].length,fs=Math.max(30,Math.min(64,Math.floor(240/len)));
+  return `<div class="lpk">Новое слово · ${s.n} из ${s.m}</div><div class="lw"><div class="lwj" lang="ja" style="font-size:${fs}px">${hk?`<ruby>${esc(w.w)}<rt>${esc(w.r)}</rt></ruby>`:esc(w.w)}</div>${w.r&&w.r!==w.w?`<div class="lwr ja" lang="ja">${esc(w.r)}</div>`:""}<button class="spk" data-say="${esc(w.r||w.w)}" aria-label="Произнести">${ICO_SPK}</button><div class="lwru">${esc(w.ru)}</div>${w.pos?`<div class="jpos">${esc(w.pos)}</div>`:""}
+    ${w.ex?`<div class="jex"><div class="exj" lang="ja">${esc(w.ex)}<button class="spk" data-say="${esc(w.exr||w.ex)}" aria-label="Произнести пример">${ICO_SPK}</button></div>${w.exr?`<div class="exr" lang="ja">${esc(w.exr)}</div>`:""}${w.exru?`<div class="exru">${esc(w.exru)}</div>`:""}</div>`:""}</div>`}
+function lpDlgHtml(){const d=LP.L.dialog,who=[];d.lines.forEach(l=>{if(!who.includes(l.who))who.push(l.who)});
+  return d.lines.map((l,i)=>`<div class="lbub ${who.indexOf(l.who)%2?"r":""}" role="button" tabindex="0" data-l="tr" data-i="${i}"><small class="who">${esc(l.who||"")}</small><div class="lj ja" lang="ja">${fg(l.jp)}</div><div class="ltr" ${LP.tr?"":"hidden"}>${esc(l.ru||"")}</div></div>`).join("")}
+function lpDlg(){const d=LP.L.dialog;return `<div class="lpk">Диалог</div><h2>${esc(d.n||"Диалог")}</h2><div class="row"><button class="btn ghost sm ttsonly" data-l="dlgplay">▶ Слушать</button><button class="btn ghost sm" data-l="trall">${LP.tr?"Скрыть перевод":"Показать перевод"}</button></div><div class="ldlg" id="ldlg">${lpDlgHtml()}</div><p class="note" style="margin:0">Нажми на реплику, чтобы увидеть перевод.</p>`}
+function lpGram(s){const g=s.g;return `<div class="lpk">Грамматика</div><div class="lg"><h3 lang="ja">${fg(g.n||"")}</h3><p>${fgN(g.text||"")}</p>${(g.ex||[]).length?`<div class="lgx">${g.ex.map(x=>`<div><div class="ja" lang="ja">${fg(x[0])}</div><span>${esc(x[1]||"")}</span></div>`).join("")}</div>`:""}</div>`}
+const lpOpt=(e,i,ja)=>`<button class="lo ${ja?"ja":""}" data-l="opt" data-i="${i}" ${ja?'lang="ja"':""}>${ja?fg(e.o[i]):esc(e.o[i])}</button>`;
+function lpEx(s){const e=s.e,X=LP.X;X.t=e.t;X.done=false;let h=`<div class="lpk">${LP_KIK[e.t]||""}</div>${s.retry?`<span class="lpretry">Повтор</span>`:""}`;
+  if(e.t==="choose"){const ja=e.qa==="ru";h+=(ja?`<div class="lq">${esc(e.q)}</div>`:`<div class="lbig ja" lang="ja">${fg(e.q)}</div>`)+`<div class="lopts">${e.o.map((_,i)=>lpOpt(e,i,ja)).join("")}</div>`}
+  else if(e.t==="listen"){h+=(JV?`<button class="lplay" data-l="play" aria-label="Прослушать">${ICO_SPK}</button>`:`<div class="lbig ja" lang="ja">${fg(e.say)}</div><p class="note" style="text-align:center;margin:0">Озвучки нет — прочитай</p>`)+`<div class="lopts">${e.o.map((_,i)=>lpOpt(e,i,false)).join("")}</div>`}
+  else if(e.t==="dialog"){h+=`<div class="lq">${esc(e.q)}</div>${LP.L.dialog?`<button class="btn ghost sm" style="align-self:center" data-l="dlgopen">Открыть диалог</button>`:""}<div class="lopts">${e.o.map((_,i)=>lpOpt(e,i,false)).join("")}</div>`}
+  else if(e.t==="tf"){h+=`<div class="lbig ja" lang="ja">${fg(e.jp)}</div><div class="lq" style="font-size:20px">${esc(e.ru||"")}</div><div class="ltf"><button class="lo" data-l="tf" data-v="1">Верно</button><button class="lo" data-l="tf" data-v="0">Неверно</button></div>`}
+  else if(e.t==="pairs"){X.L=shuf(e.p.map((_,i)=>i));X.R=shuf(e.p.map((_,i)=>i));X.m=new Set();X.sl=-1;X.sr=-1;X.miss=0;X.fl=null;h+=`<div class="lpp" id="lpp">${lpPairs()}</div>`}
+  else if(e.t==="gap"){X.sel=-1;const p=e.jp.split("＿");h+=`<div class="lgap ja" lang="ja">${fg(p[0])}<span class="gb" id="gb" data-l="blank" role="button" tabindex="0" aria-label="Пропуск">&nbsp;</span>${fg(p.slice(1).join("＿"))}</div>${e.ru?`<div class="lru">${esc(e.ru)}</div>`:""}<div class="lchips" id="lchips">${e.o.map((o,i)=>`<button class="lc" data-l="chip" data-i="${i}" lang="ja">${fg(o)}</button>`).join("")}</div>`}
+  else if(e.t==="order"){const T=[...e.tiles,...(e.extra||[])];let b=T.map((_,i)=>i);for(let k=0;k<6;k++){b=shuf(b);if(T.length<2||b.slice(0,e.tiles.length).some((v,i)=>v!==i))break}X.T=T;X.bank=b;X.pl=[];h+=`<div class="lq" style="font-size:22px">${esc(e.ru||"")}</div><div class="lans" id="lans"></div><div class="lbank" id="lbank"></div>`}
+  if(e.t==="order")setTimeout(lpOrd,0);return h}
+function lpPairs(){const e=LP.steps[LP.i].e,X=LP.X,c=(side,i)=>{const m=X.m.has(i),sel=side==="l"?X.sl===i:X.sr===i,fl=X.fl&&(side==="l"?X.fl[0]===i:X.fl[1]===i);return `class="lpi ${side==="l"?"ja":""} ${m?"mt":""} ${sel?"sel":""} ${fl?"fl":""}" data-l="p${side}" data-i="${i}" ${m?"disabled":""}`};
+  return `<div class="col">${X.L.map(i=>`<button ${c("l",i)} lang="ja">${fg(e.p[i][0])}</button>`).join("")}</div><div class="col">${X.R.map(i=>`<button ${c("r",i)}>${esc(e.p[i][1])}</button>`).join("")}</div>`}
+function lpOrd(){const X=LP.X,e=LP.steps[LP.i]&&LP.steps[LP.i].e;if(!e||e.t!=="order"||!$("#lans"))return;
+  $("#lans").innerHTML=X.pl.map(i=>`<button class="lt" data-l="tile-a" data-i="${i}" lang="ja">${fg(X.T[i])}</button>`).join("");
+  $("#lbank").innerHTML=X.bank.map(i=>`<button class="lt ${X.pl.includes(i)?"used":""}" data-l="tile-b" data-i="${i}" lang="ja" ${X.pl.includes(i)?"disabled tabindex=-1":""}>${fg(X.T[i])}</button>`).join("");
+  const c=$(".lpgo[data-l=check]");if(c)c.disabled=!X.pl.length}
+/* ответ: показать нижнюю панель, учесть первую попытку, поставить повтор в конец */
+function lpAnswer(ok,right,extra,why){const X=LP.X;if(X.done)return;X.done=true;const s=LP.steps[LP.i];
+  if(!s.retry){LP.tot++;if(ok)LP.ok++;else LP.steps.push({k:"ex",e:s.e,retry:true})}
+  const fb=$("#lfb");fb.innerHTML=`<div class="lfbin ${ok?"ok":"no"}"><div class="lfbh"><span class="lfk" lang="ja" aria-hidden="true">${ok?"正解":"残念"}</span><span>${ok?"Верно":"Неверно"}</span></div>${!ok&&right?`<div class="lfa">Правильно: <span class="ja" lang="ja">${right}</span></div>`:""}${extra?`<div class="lfa">${extra}</div>`:""}${why?`<p class="lfw">${fg(why)}</p>`:""}<button class="btn lpgo" data-l="next">Дальше</button></div>`;
+  $("#lpfoot").innerHTML="";$("#lp").classList.add("fb");requestAnimationFrame(()=>{fb.classList.add("on");const nb=fb.querySelector(".lpgo");nb&&nb.focus({preventScroll:true})});if(!ok)hap("error")}
+function lpMark(e,i,ok){$$("#lpb .lo").forEach((b,j)=>{b.disabled=true;b.classList.toggle("good",j===e.a);b.classList.toggle("bad",j===i&&!ok)})}
+function lpNext(){lpAdv();LP.i++;lpPaint()}
+function lpFinish(){const J=S.jp,T=TODAY(),L=LP.L,id=L.id;lpAdv();const sec=Math.round(LP.sec),acc=LP.tot?Math.round(LP.ok/LP.tot*100):100,prev=J.course.done[id];
+  J.course.done[id]=prev?{d:prev.d,acc:Math.max(prev.acc||0,acc),sec}:{d:T,acc,sec};
+  let added=0;LP.srs.forEach(w=>{if(!J.cards[w.id]){J.cards[w.id]={st:"rev",iv:1,ef:2.5,due:addDays(T,1),reps:1,lapses:0};added++}});
+  const lg=jpLog();lg.sec+=sec;if(!prev)lg.les=(lg.les||0)+1;
+  const nx=crAll().find(x=>!J.course.done[x.l.id]);J.course.cur=nx?nx.l.id:"";JS=null;save();hap("success");jpCount();LP.fin={acc,sec,added}}
+function lpResult(){if(!LP.fin)lpFinish();const f=LP.fin,m=Math.floor(f.sec/60),sc=f.sec%60,b=$("#lpb");$("#lpBar").style.width="100%";
+  b.innerHTML=`<div class="lres"><div class="ensow big" role="img" aria-label="Точность ${f.acc}%">${enso(f.acc/100)}<b class="ensn">${f.acc}%</b></div><div class="jdk2" lang="ja">完了</div><h2>Урок пройден</h2><p class="muted" style="margin:0">${esc(LP.L.n||"")}</p>
+    <div class="lstat"><div><b>${f.acc}%</b><span>точность с первой попытки</span></div><div><b>${m}:${String(sc).padStart(2,"0")}</b><span>время</span></div><div><b>${LP.words.length}</b><span>${plRu(LP.words.length,["слово","слова","слов"])}</span></div></div>
+    ${LP.words.length?`<div class="lwl">${LP.words.map(w=>`<div><span class="ja" lang="ja">${KANJI.test(w.w)&&w.r&&w.r!==w.w?`<ruby>${esc(w.w)}<rt>${esc(w.r)}</rt></ruby>`:esc(w.w)}</span><span>${esc(w.ru)}</span></div>`).join("")}</div>`:""}
+    ${f.added?`<p class="note" style="margin:6px 0 0">Слова добавлены в повторение: завтра они появятся во вкладке «Повторение».</p>`:""}</div>`;
+  $("#lpfoot").innerHTML=`<button class="btn lpgo" data-l="course">К курсу</button><button class="btn ghost" data-l="review">Повторить слова</button>`}
+function lpPlayDlg(){const lines=LP.L.dialog.lines,tok=++LP.tok;let i=0;const who=[];lines.forEach(l=>{if(!who.includes(l.who))who.push(l.who)});
+  const bs=$$("#ldlg .lbub"),hl=k=>bs.forEach((b,j)=>b.classList.toggle("say",j===k)),btn=$("[data-l=dlgplay]");if(btn)btn.textContent="■ Стоп";
+  const step=()=>{if(!LP||LP.tok!==tok)return;if(i>=lines.length){hl(-1);const b=$("[data-l=dlgplay]");if(b)b.textContent="▶ Слушать";return}const k=i++;hl(k);crSay(fgS(lines[k].jp),()=>{if(LP&&LP.tok===tok)setTimeout(step,250)},who.indexOf(lines[k].who)%2?1.25:1)};step()}
+$("#lp").addEventListener("click",e=>{if(!LP)return;const sb=e.target.closest("[data-say]");if(sb){jpSay(sb.dataset.say);return}
+  const b=e.target.closest("[data-l]");if(!b||b.disabled)return;const a=b.dataset.l,s=LP.steps[LP.i],ex=s&&s.k==="ex"?s.e:null,X=LP.X,i=+b.dataset.i;
+  if(a==="x"){if(LP.fin)lpClose();else crAsk("Выйти?","Прогресс урока не сохранится.","Выйти","Остаться",lpClose);return}
+  if(a==="furi"){S.jp.furi=S.jp.furi===false;save();crFuri();b.setAttribute("aria-pressed",S.jp.furi!==false);return}
+  if(a==="next"){lpNext();return}
+  if(a==="course"){lpClose();window.scrollTo(0,0);return}
+  if(a==="review"){lpClose();S.jp.view="review";save();jpView();window.scrollTo(0,0);return}
+  if(a==="tr"){const t=b.querySelector(".ltr");t.hidden=!t.hidden;return}
+  if(a==="trall"){LP.tr=!LP.tr;$$("#ldlg .ltr").forEach(t=>t.hidden=!LP.tr);b.textContent=LP.tr?"Скрыть перевод":"Показать перевод";return}
+  if(a==="dlgplay"){const pl=b.textContent.startsWith("■");if(pl){lpStop();b.textContent="▶ Слушать";$$("#ldlg .lbub").forEach(x=>x.classList.remove("say"))}else lpPlayDlg();return}
+  if(a==="dlgopen"){const who=[];LP.L.dialog.lines.forEach(l=>{if(!who.includes(l.who))who.push(l.who)});crSheet(`<h2>${esc(LP.L.dialog.n||"Диалог")}</h2><div class="ldlg">${LP.L.dialog.lines.map(l=>`<div class="lbub ${who.indexOf(l.who)%2?"r":""}"><small class="who">${esc(l.who||"")}</small><div class="lj ja" lang="ja">${fg(l.jp)}</div><div class="ltr">${esc(l.ru||"")}</div></div>`).join("")}</div>`);return}
+  if(!ex||X.done)return;
+  if(a==="play"){jpSay(fgS(ex.say));return}
+  if(a==="opt"){const ok=i===ex.a,ja=ex.t==="choose"&&ex.qa==="ru";lpMark(ex,i,ok);
+    lpAnswer(ok,ja?fg(ex.o[ex.a]):esc(ex.o[ex.a]),ex.t==="listen"?`<span class="ja" lang="ja">${fg(ex.say)}</span>`:"",ex.why);return}
+  if(a==="tf"){const ok=(b.dataset.v==="1")===ex.a;$$("#lpb .lo").forEach(x=>{x.disabled=true;x.classList.toggle("good",(x.dataset.v==="1")===ex.a);x.classList.toggle("bad",x===b&&!ok)});lpAnswer(ok,ex.a?"Верно":"Неверно","",ex.why);return}
+  if(a==="pl"||a==="pr"){const side=a;if(X.m.has(i))return;if(side==="pl")X.sl=X.sl===i?-1:i;else X.sr=X.sr===i?-1:i;
+    if(X.sl>=0&&X.sr>=0){if(X.sl===X.sr)X.m.add(X.sl);else{X.miss++;X.fl=[X.sl,X.sr]}const fl=!!X.fl&&X.sl!==X.sr;X.sl=X.sr=-1;$("#lpp").innerHTML=lpPairs();X.fl=null;
+      if(fl)setTimeout(()=>{$$("#lpp .fl").forEach(x=>x.classList.remove("fl"))},550);
+      if(X.m.size===ex.p.length){const ok=X.miss<=1;lpAnswer(ok,"",`Все пары найдены${X.miss?`, ошибок: ${X.miss}`:""}`,ex.why)}return}
+    $("#lpp").innerHTML=lpPairs();return}
+  if(a==="chip"){X.sel=X.sel===i?-1:i;$$("#lchips .lc").forEach((c,j)=>c.classList.toggle("used",j===X.sel));const g=$("#gb");g.innerHTML=X.sel>=0?fg(ex.o[X.sel]):"&nbsp;";$(".lpgo[data-l=check]").disabled=X.sel<0;return}
+  if(a==="blank"){if(X.sel>=0){X.sel=-1;$$("#lchips .lc").forEach(c=>c.classList.remove("used"));$("#gb").innerHTML="&nbsp;";$(".lpgo[data-l=check]").disabled=true}return}
+  if(a==="tile-b"){X.pl.push(i);lpOrd();return}
+  if(a==="tile-a"){X.pl=X.pl.filter(v=>v!==i);lpOrd();return}
+  if(a==="check"){if(ex.t==="gap"){if(X.sel<0)return;const ok=X.sel===ex.a,p=ex.jp.split("＿");$("#gb").classList.add(ok?"good":"bad");$$("#lchips .lc").forEach(c=>c.disabled=true);
+      lpAnswer(ok,fg(p[0]+ex.o[ex.a]+p.slice(1).join("＿")),"",ex.why)}
+    else if(ex.t==="order"){if(!X.pl.length)return;const ok=X.pl.map(v=>X.T[v]).join("")===ex.tiles.join("");$("#lans").classList.add(ok?"good":"bad");$$("#lbank .lt, #lans .lt").forEach(c=>c.disabled=true);lpAnswer(ok,fg(ex.tiles.join("")),"",ex.why)}}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&LP&&$("#csheet").hidden){const x=$("#lp [data-l=x]");x&&x.click()}});
+
+/* загрузка курса: кэш в localStorage, свежие файлы с сервера */
+async function crLoad(){const j=u=>fetch(u+"?v="+TODAY(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const idx=await j("data/course/index.json");if(!idx||!Array.isArray(idx.units))return;
+  try{localStorage.setItem("course-index",JSON.stringify(idx))}catch(e){}CRS.idx=idx;
+  await Promise.all(idx.units.map(async u=>{const f=typeof u.file==="string"&&/^data\/course\/[\w.-]+\.json$/.test(u.file)?u.file:"data/course/"+u.id+".json",d=await j(f);if(crOkUnit(d)){CRS.units[u.id]=d;try{localStorage.setItem("course-"+u.id,JSON.stringify(d))}catch(e){}}}));
+  if(!LP&&!$("#v-jp").hidden&&S.jp.view==="course")crsPaint();if(!$("#v-life").hidden)pathPaint()}
+crInit();
 
 /* ---------- старт ---------- */
 route();
@@ -545,7 +710,7 @@ function trCoords(el){if(!S.best.coords)S.best.coords=0;const or=S.coOr||"w";
 })();
 /* данные из папки data рядом с приложением: шахматные задачи и план жизни */
 (async()=>{const j=u=>fetch(u+"?v="+TODAY(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
-  const [ch,lf,jp]=await Promise.all([j("data/chess.json"),j("data/life.json"),j("data/jp.json")]);jpLoaded(jp);
+  const [ch,lf,jp]=await Promise.all([j("data/chess.json"),j("data/life.json"),j("data/jp.json")]);jpLoaded(jp);crLoad();
   if(lf&&Array.isArray(lf.marks)&&lf.week&&lf.shiftDay&&lf.weekNorms&&lf.dayDoneAt){LF=lf;if(!$("#v-life").hidden)lifePaint()}
   if(Array.isArray(ch))ch.forEach(p=>{if(p&&p.fen&&p.t&&!POOL.some(q=>q.fen===p.fen))POOL.push({m:+p.m||1,fen:String(p.fen),t:p.t})})})();
 
